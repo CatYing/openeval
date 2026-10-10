@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>全部榜单</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M9 9h14v3H9zm0 6h9v3H9zm0 6h14v3H9z' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar" aria-label="主导航">
+      <a class="brand" href="index.html"><span class="brand-mark">OE</span><span>OpenEval</span></a>
+      <nav>
+        <a class="nav-home" href="index.html">首页</a>
+        <div class="nav-group"><p class="nav-label">评估集</p><a class="nav-link" href="all-datasets.html">全部评估集</a><a class="nav-link" href="dataset-import.html">引入评估集</a></div>
+        <div class="nav-group"><p class="nav-label">榜单</p><a class="nav-link" href="all-leaderboards.html" aria-current="page">全部榜单</a><a class="nav-link" href="create-leaderboard.html">创建榜单</a></div>
+        <div class="nav-group"><p class="nav-label">模型评估</p><a class="nav-link" href="evaluation-tasks.html">评估任务</a><a class="nav-link" href="create-evaluation.html">发起评估</a></div>
+      </nav>
+    </aside>
+
+    <main class="content">
+      <header class="page-head">
+        <div><h1>全部榜单</h1><p>按照统一的 0–100 得分比较模型在多个评估集上的表现。</p></div>
+        <a class="button primary" href="create-leaderboard.html">创建榜单</a>
+      </header>
+
+      <div class="toolbar" style="grid-template-columns:minmax(260px,1fr) 180px">
+        <input type="search" aria-label="搜索榜单" placeholder="搜索榜单名称或简介">
+        <select aria-label="排序"><option>最近活跃</option><option>模型数量</option><option>评估集数量</option></select>
+      </div>
+
+      <section class="grid three" aria-label="榜单列表">
+        <article class="card catalog-card">
+          <h2>代码能力综合榜</h2>
+          <div class="versions">12 个模型 · 3 个评估集</div>
+          <p class="description">综合衡量代码生成、基础编程与在线题目解决能力。</p>
+          <div class="dataset-list"><span class="dataset-chip">HumanEval v2.2.0</span><span class="dataset-chip">MBPP v1.2.0</span><span class="dataset-chip">+1</span></div>
+          <a class="card-link" href="leaderboard-detail.html"><span>8 分钟前更新</span><span>查看榜单 →</span></a>
+        </article>
+        <article class="card catalog-card">
+          <h2>中文知识能力榜</h2>
+          <div class="versions">9 个模型 · 2 个评估集</div>
+          <p class="description">覆盖中文人文、社会科学、自然科学与专业知识。</p>
+          <div class="dataset-list"><span class="dataset-chip">C-Eval v1.1</span><span class="dataset-chip">CMMLU v1</span></div>
+          <a class="card-link" href="leaderboard-detail.html"><span>1 小时前更新</span><span>查看榜单 →</span></a>
+        </article>
+        <article class="card catalog-card">
+          <h2>通用问答榜</h2>
+          <div class="versions">15 个模型 · 3 个评估集</div>
+          <p class="description">通过开放问答和长文本问答衡量回答质量。</p>
+          <div class="dataset-list"><span class="dataset-chip">GeneralQA v3</span><span class="dataset-chip">LongContextQA 2026.08</span><span class="dataset-chip">+1</span></div>
+          <a class="card-link" href="leaderboard-detail.html"><span>3 小时前更新</span><span>查看榜单 →</span></a>
+        </article>
+        <article class="card catalog-card">
+          <h2>工具调用榜</h2>
+          <div class="versions">8 个模型 · 2 个评估集</div>
+          <p class="description">评价工具选择、参数生成和多步骤函数调用能力。</p>
+          <div class="dataset-list"><span class="dataset-chip">GeneralFC v1</span><span class="dataset-chip">BFCL v3</span></div>
+          <a class="card-link" href="leaderboard-detail.html"><span>昨天更新</span><span>查看榜单 →</span></a>
+        </article>
+      </section>
+      <div class="footer-actions"><button class="button" type="button">加载更多</button></div>
+    </main>
+  </div>
+</body>
+</html>

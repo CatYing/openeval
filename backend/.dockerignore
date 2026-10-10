@@ -1,0 +1,13 @@
+.coverage
+.env
+.pytest_cache
+.ruff_cache
+.venv
+**/__pycache__
+*.egg-info
+*.db
+*.pyc
+*.sqlite*
+data
+htmlcov
+tests

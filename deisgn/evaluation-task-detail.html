@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>评估任务详情</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M9 9h14v3H9zm0 6h9v3H9zm0 6h14v3H9z' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar" aria-label="主导航">
+      <a class="brand" href="index.html"><span class="brand-mark">OE</span><span>OpenEval</span></a>
+      <nav>
+        <a class="nav-home" href="index.html">首页</a>
+        <div class="nav-group"><p class="nav-label">评估集</p><a class="nav-link" href="all-datasets.html">全部评估集</a><a class="nav-link" href="dataset-import.html">引入评估集</a></div>
+        <div class="nav-group"><p class="nav-label">榜单</p><a class="nav-link" href="all-leaderboards.html">全部榜单</a><a class="nav-link" href="create-leaderboard.html">创建榜单</a></div>
+        <div class="nav-group"><p class="nav-label">模型评估</p><a class="nav-link" href="evaluation-tasks.html" aria-current="page">评估任务</a><a class="nav-link" href="create-evaluation.html">发起评估</a></div>
+      </nav>
+    </aside>
+
+    <main class="content">
+      <header class="page-head">
+        <div>
+          <div class="inline-actions"><h1>Qwen3 代码能力评估</h1><span class="status partial">部分成功</span></div>
+          <p>eval_01J8R6M4 · qwen3-235b-a22b · 创建于 2026-09-17 15:06</p>
+        </div>
+        <div class="actions"><button class="button" type="button" data-task-action data-task-id="7d2c3a10-6f4b-4c20-8e61-000000000002" data-task-display-id="dataset_run_01J8R6QA" data-task-name="MBPP v1.2.0" data-action-label="重试" data-action-type="retry" data-show-notice="#retry-child-panel">重试未成功项</button></div>
+      </header>
+
+      <form id="retry-child-panel" class="card" data-demo-form data-validate-headers data-task-action-panel data-reset-on-task-action data-notice="#retry-child-notice" hidden>
+        <input type="hidden" name="task_id" value="9f1b6d20-7c2a-4e31-8a54-000000000001">
+        <input type="hidden" name="child_run_id" data-action-task-id-input>
+        <div class="form-section"><h2>重试单个子任务</h2><p><strong data-action-task-name></strong> · <span data-action-task-id></span></p><p>创建新的 Attempt，已经成功的 HumanEval 结果保持不变。</p></div>
+        <div class="form-section">
+          <span class="field-label">鉴权 Header</span>
+          <div class="choice-row"><label class="choice"><input type="radio" name="headers_mode" value="reuse" checked data-credential-choice> 复用已有凭据</label><label class="choice"><input type="radio" name="headers_mode" value="replace" data-credential-choice> 替换凭据</label></div>
+          <div data-credential-panel="replace" style="margin-top:12px" hidden>
+            <div id="child-retry-header-list" class="header-list" data-next-header="2">
+              <div class="header-row" role="group" aria-label="鉴权 Header 1"><input aria-label="Header 1 名称" placeholder="Authorization"><input id="child-retry-header-value-1" aria-label="Header 1 值" type="password" placeholder="Bearer ..."><div class="inline-actions"><button class="button small" type="button" data-reveal="#child-retry-header-value-1">显示</button></div></div>
+            </div>
+            <span class="field-hint">全部输入保持空白时清除已有 Header。</span>
+            <button class="button small" type="button" data-add-header="#child-retry-header-list" style="margin-top:8px">添加 Header</button>
+          </div>
+        </div>
+        <div class="footer-actions"><button class="button" type="button" data-dismiss-notice="#retry-child-panel">返回</button><button class="button primary" type="submit" data-action-submit>确认重试</button></div>
+      </form>
+      <div id="retry-child-notice" class="notice success" hidden>新的 Attempt 已经创建。</div>
+
+      <section class="grid four">
+        <article class="card metric"><span class="metric-label">总体进度</span><strong class="metric-value">53.8%</strong><span class="metric-note">612 / 1,138 个用例</span></article>
+        <article class="card metric"><span class="metric-label">子任务</span><strong class="metric-value">1 / 2</strong><span class="metric-note">1 项成功，1 项失败</span></article>
+        <article class="card metric"><span class="metric-label">已处理用例</span><strong class="metric-value">612</strong><span class="metric-note">18 项模型输出错误</span></article>
+        <article class="card metric"><span class="metric-label">父任务平均分</span><strong class="metric-value">—</strong><span class="metric-note">全部子任务成功后显示</span></article>
+      </section>
+
+      <section class="section card">
+        <div class="card-head"><div><h2>评估集子任务</h2><p>每个子任务对应一个 Kubernetes Job。</p></div></div>
+        <div class="table-wrap" style="border:0;border-radius:0" tabindex="0" aria-label="评估集子任务">
+          <table>
+            <thead><tr><th>评估集版本</th><th>状态</th><th>Attempt</th><th>进度</th><th>得分</th><th>运行时间</th><th>操作</th></tr></thead>
+            <tbody>
+              <tr><td><strong>HumanEval v2.2.0</strong><span class="table-subtitle">dataset_run_01J8R6Q8</span></td><td><span class="status success">成功</span></td><td>1</td><td>164 / 164</td><td><span class="score">92.68</span></td><td>12 分 18 秒</td><td><a class="text-link" href="#results" data-open-tab="results">查看结果</a></td></tr>
+              <tr><td><strong>MBPP v1.2.0</strong><span class="table-subtitle">dataset_run_01J8R6QA</span></td><td><span class="status failed">失败</span></td><td>2</td><td><div class="progress"><div class="progress-label"><span>448 / 974</span><span>46.0%</span></div><div class="progress-track"><div class="progress-value" style="width:46%"></div></div></div></td><td><span class="empty-score">—</span></td><td>18 分 42 秒</td><td><button class="button small" type="button" data-task-action data-task-id="7d2c3a10-6f4b-4c20-8e61-000000000002" data-task-display-id="dataset_run_01J8R6QA" data-task-name="MBPP v1.2.0" data-action-label="重试" data-action-type="retry" data-show-notice="#retry-child-panel">重试</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="tabs" data-tabs="task-detail" role="tablist" aria-label="任务详情">
+          <button id="task-logs-tab" class="tab" type="button" role="tab" aria-selected="true" aria-controls="task-logs-panel" data-tab-target="logs">执行日志</button>
+          <button id="task-results-tab" class="tab" type="button" role="tab" aria-selected="false" aria-controls="results" tabindex="-1" data-tab-target="results">评估结果</button>
+          <button id="task-info-tab" class="tab" type="button" role="tab" aria-selected="false" aria-controls="task-info-panel" tabindex="-1" data-tab-target="info">任务信息</button>
+          <button id="task-artifacts-tab" class="tab" type="button" role="tab" aria-selected="false" aria-controls="task-artifacts-panel" tabindex="-1" data-tab-target="artifacts">下载文件</button>
+        </div>
+
+        <div id="task-logs-panel" role="tabpanel" aria-labelledby="task-logs-tab" data-tab-group="task-detail" data-tab-panel="logs" class="card card-body">
+          <div class="section-head"><div><h2>执行日志</h2><p>按照评估集版本分别查看，每次 attempt 保留独立日志。</p></div></div>
+          <div class="tabs" data-tabs="task-logs" role="tablist" aria-label="评估集日志">
+            <button id="humaneval-log-tab" class="tab" type="button" role="tab" aria-selected="true" aria-controls="humaneval-log-panel" data-tab-target="humaneval-log">HumanEval v2.2.0</button>
+            <button id="mbpp-log-tab" class="tab" type="button" role="tab" aria-selected="false" aria-controls="mbpp-log-panel" tabindex="-1" data-tab-target="mbpp-log">MBPP v1.2.0</button>
+          </div>
+          <div id="humaneval-log-panel" role="tabpanel" aria-labelledby="humaneval-log-tab" data-tab-group="task-logs" data-tab-panel="humaneval-log">
+            <div class="log-toolbar"><span class="muted">成功完成</span><select aria-label="HumanEval Attempt"><option value="5b9f1202-4a7c-4d30-8c51-000000000010">Attempt 1 · 成功</option></select></div>
+            <pre class="log-view">15:07:12 [controller] Kubernetes Job 已经创建
+15:07:19 [runner] EvalScope 版本 1.2.0
+15:07:21 [evalscope] 加载 HumanEval test，共 164 个用例
+15:18:44 [evalscope] 模型请求完成：164 / 164
+15:19:02 [evalscope] Pass@1 = 92.68
+15:19:07 [runner] 报告、逐用例结果与日志已经保存
+15:19:08 [controller] 子任务成功</pre>
+          </div>
+          <div id="mbpp-log-panel" role="tabpanel" aria-labelledby="mbpp-log-tab" data-tab-group="task-logs" data-tab-panel="mbpp-log" hidden>
+            <div class="log-toolbar"><span class="muted" data-attempt-status>执行失败</span><select aria-label="MBPP Attempt" data-attempt-select><option value="5b9f1202-4a7c-4d30-8c51-000000000002" data-status-label="执行失败" data-log-template="#mbpp-attempt-2-log">Attempt 2 · 失败</option><option value="5b9f1202-4a7c-4d30-8c51-000000000001" data-status-label="执行失败" data-log-template="#mbpp-attempt-1-log">Attempt 1 · 失败</option></select></div>
+            <pre class="log-view" data-attempt-log>15:20:13 [controller] Kubernetes Job 已经创建
+15:20:20 [runner] EvalScope 版本 1.2.0
+15:20:24 [evalscope] 加载 MBPP test，共 974 个用例
+15:25:39 [evalscope] 已处理 448 / 974
+15:25:42 [runner] 模型 endpoint 连续五次请求失败
+15:25:43 [controller] Attempt 2 执行失败</pre>
+            <template id="mbpp-attempt-2-log">15:20:13 [controller] Kubernetes Job 已经创建
+15:20:20 [runner] EvalScope 版本 1.2.0
+15:20:24 [evalscope] 加载 MBPP test，共 974 个用例
+15:25:39 [evalscope] 已处理 448 / 974
+15:25:42 [runner] 模型 endpoint 连续五次请求失败
+15:25:43 [controller] Attempt 2 执行失败</template>
+            <template id="mbpp-attempt-1-log">15:06:42 [controller] Kubernetes Job 已经创建
+15:06:50 [runner] EvalScope 版本 1.2.0
+15:06:54 [evalscope] 加载 MBPP test，共 974 个用例
+15:07:47 [runner] 模型 endpoint 返回 401
+15:07:48 [controller] Attempt 1 执行失败，等待人工重试</template>
+          </div>
+        </div>
+
+        <div id="results" role="tabpanel" aria-labelledby="task-results-tab" data-tab-group="task-detail" data-tab-panel="results" class="card" hidden>
+          <div class="card-head"><div><h2>评估结果</h2><p>HumanEval v2.2.0 · 已经完成并公开</p></div><select aria-label="结果评估集" style="width:220px"><option>HumanEval v2.2.0</option><option disabled>MBPP v1.2.0 · 失败</option></select></div>
+          <div class="grid three form-section">
+            <div><span class="metric-label">得分</span><strong class="metric-value">92.68</strong></div>
+            <div><span class="metric-label">成功用例</span><strong class="metric-value">152</strong></div>
+            <div><span class="metric-label">零分用例</span><strong class="metric-value">12</strong></div>
+          </div>
+          <div class="form-section">
+            <div class="section-head"><div><h3 class="section-title">逐用例结果</h3><p>数据字段跟随评估集 schema。</p></div><div class="inline-actions"><select aria-label="用例状态"><option>全部状态</option><option>成功</option><option>计为零分</option><option>失败</option></select><input type="search" aria-label="搜索用例" placeholder="搜索 task_id" style="width:220px"></div></div>
+            <div class="table-wrap" tabindex="0" aria-label="逐用例结果">
+              <table>
+                <thead><tr><th>task_id</th><th>prompt</th><th>canonical_solution</th><th>test</th><th>entry_point</th><th>模型输出</th><th>得分</th><th>状态</th><th>错误</th></tr></thead>
+                <tbody>
+                  <tr><td>HumanEval/0</td><td class="truncate">def has_close_elements(numbers, threshold):</td><td><details><summary class="text-link">展开参考实现</summary><pre>for idx, elem in enumerate(numbers):
+    ...</pre></details></td><td class="truncate">assert has_close_elements([1.0, 2.0], 0.5) == False</td><td>has_close_elements</td><td><details><summary class="text-link">展开输出</summary><pre>def has_close_elements(numbers, threshold):
+    return any(...)</pre></details></td><td>100.00</td><td><span class="status success">通过</span></td><td>—</td></tr>
+                  <tr><td>HumanEval/1</td><td class="truncate">def separate_paren_groups(paren_string):</td><td><details><summary class="text-link">展开参考实现</summary><pre>result = []
+...</pre></details></td><td class="truncate">assert separate_paren_groups('( )') == ['()']</td><td>separate_paren_groups</td><td><details><summary class="text-link">展开输出</summary><pre>def separate_paren_groups(paren_string):
+    ...</pre></details></td><td>0.00</td><td><span class="status failed">未通过</span></td><td>测试用例执行未通过</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="pagination"><span>第 1–20 项，共 164 项</span><div class="pagination-buttons"><button class="button small" disabled>上一页</button><button class="button small" aria-current="page">1</button><button class="button small">2</button><button class="button small">下一页</button></div></div>
+          </div>
+        </div>
+
+        <div id="task-info-panel" role="tabpanel" aria-labelledby="task-info-tab" data-tab-group="task-detail" data-tab-panel="info" class="card card-body" hidden>
+          <h2 class="section-title">任务信息</h2>
+          <dl class="key-value">
+            <div><dt>任务显示 ID</dt><dd>eval_01J8R6M4</dd></div><div><dt>模型 ID</dt><dd>qwen3-235b-a22b</dd></div>
+            <div><dt>Base URL</dt><dd>https://api.example.com/v1</dd></div><div><dt>鉴权 Header</dt><dd>Authorization · 已配置</dd></div>
+            <div><dt>Temperature</dt><dd>0</dd></div><div><dt>评估批量大小</dt><dd>8</dd></div>
+            <div><dt>EvalScope</dt><dd>1.2.0</dd></div><div><dt>Runner 镜像</dt><dd>sha256:71d9...2bc4</dd></div>
+            <div><dt>Namespace</dt><dd>model-evaluation</dd></div><div><dt>Sandbox</dt><dd>remote-sandbox</dd></div>
+          </dl>
+        </div>
+
+        <div id="task-artifacts-panel" role="tabpanel" aria-labelledby="task-artifacts-tab" data-tab-group="task-detail" data-tab-panel="artifacts" class="card" hidden>
+          <div class="card-head"><div><h2>下载文件</h2><p>下载地址由公开接口生成，并在指定时间后失效。</p></div></div>
+          <div class="table-wrap" style="border:0;border-radius:0" tabindex="0" aria-label="下载文件">
+            <table>
+              <thead><tr><th>评估集版本</th><th>文件</th><th>格式</th><th>大小</th><th></th></tr></thead>
+              <tbody>
+                <tr><td>HumanEval v2.2.0</td><td>EvalScope 报告</td><td>JSON</td><td>42 KB</td><td><button class="button small">下载</button></td></tr>
+                <tr><td>HumanEval v2.2.0</td><td>模型输出</td><td>JSONL</td><td>1.8 MB</td><td><button class="button small">下载</button></td></tr>
+                <tr><td>HumanEval v2.2.0</td><td>逐用例分数</td><td>Parquet</td><td>268 KB</td><td><button class="button small">下载</button></td></tr>
+                <tr><td>HumanEval v2.2.0</td><td>执行日志</td><td>TXT</td><td>91 KB</td><td><button class="button small">下载</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

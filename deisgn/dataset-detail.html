@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>评估集详情</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M9 9h14v3H9zm0 6h9v3H9zm0 6h14v3H9z' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar" aria-label="主导航">
+      <a class="brand" href="index.html"><span class="brand-mark">OE</span><span>OpenEval</span></a>
+      <nav>
+        <a class="nav-home" href="index.html">首页</a>
+        <div class="nav-group"><p class="nav-label">评估集</p><a class="nav-link" href="all-datasets.html" aria-current="page">全部评估集</a><a class="nav-link" href="dataset-import.html">引入评估集</a></div>
+        <div class="nav-group"><p class="nav-label">榜单</p><a class="nav-link" href="all-leaderboards.html">全部榜单</a><a class="nav-link" href="create-leaderboard.html">创建榜单</a></div>
+        <div class="nav-group"><p class="nav-label">模型评估</p><a class="nav-link" href="evaluation-tasks.html">评估任务</a><a class="nav-link" href="create-evaluation.html">发起评估</a></div>
+      </nav>
+    </aside>
+
+    <main class="content">
+      <header class="page-head">
+        <div>
+          <div class="inline-actions"><h1>HumanEval</h1><span class="status success">可用于评估</span></div>
+          <p>用于衡量模型生成 Python 代码的能力。</p>
+          <div class="tag-list" style="margin-top:12px"><span class="tag selected">代码生成</span><span class="tag">Python</span><span class="tag">Pass@1</span></div>
+        </div>
+        <div class="actions"><a class="button" href="dataset-import.html">新增版本</a><a class="button primary" href="create-evaluation.html">发起评估</a></div>
+      </header>
+
+      <details class="panel">
+        <summary>编辑基本信息</summary>
+        <form class="panel-content form-grid" data-demo-form data-notice="#metadata-notice">
+          <input type="hidden" name="expected_revision" value="12">
+          <div class="field span-two"><label for="edit-description">简介</label><textarea id="edit-description">用于衡量模型生成 Python 代码的能力。</textarea></div>
+          <div class="field span-two"><label for="edit-tags">Tag</label><input id="edit-tags" value="代码生成, Python, Pass@1"><span class="field-hint">名称保持不变，Tag 忽略大小写去重。</span></div>
+          <div class="span-two inline-actions"><button class="button primary" type="submit">保存</button><span id="metadata-notice" class="notice success" hidden>基本信息已经保存。</span></div>
+        </form>
+      </details>
+
+      <section class="section">
+        <div class="section-head"><div><h2>版本</h2><p>每个版本包含一个 subset 的不可变数据快照。</p></div></div>
+        <div class="table-wrap" tabindex="0" aria-label="评估集版本">
+          <table>
+            <thead><tr><th>版本</th><th>来源</th><th>Subset</th><th>Split 与用例数</th><th>评估方法</th><th>状态</th><th>操作</th></tr></thead>
+            <tbody>
+              <tr data-version-row data-version-label="v2.2.0" data-version-split="test" data-case-count="164" data-method-status="configured" data-candidate-status="failed" data-method-revision="4" data-method-type="evalscope" data-method-adapter="humaneval" data-method-metric="Pass@1 · 0–100 · 越高越好" data-method-few-shot="0" data-candidate-method-type="evalscope" data-candidate-method-adapter="humaneval" data-candidate-method-metric="Pass@1 · 0–100 · 越高越好" data-candidate-method-few-shot="2" data-candidate-method-system="仅返回函数实现" data-candidate-method-prompt="根据说明补全函数：{{prompt}}">
+                <td><strong>v2.2.0</strong><span class="table-subtitle">2026-09-17 引入</span></td>
+                <td>Hugging Face<span class="table-subtitle">commit 8f71c2a</span></td>
+                <td>humaneval</td>
+                <td>test · 164<span class="table-subtitle">合计 164</span></td>
+                <td>EvalScope · humaneval</td>
+                <td><span class="status success">已配置</span></td>
+                <td><div class="inline-actions"><a class="text-link" href="#cases" data-select-version>查看用例</a><a class="text-link" href="#method" data-select-version>配置方法</a></div></td>
+              </tr>
+              <tr data-version-row data-version-label="v2.1.0" data-version-split="default" data-case-count="160" data-method-status="pending" data-candidate-status="idle" data-method-revision="0" data-method-type="evalscope" data-method-adapter="humaneval" data-method-metric="Pass@1 · 0–100 · 越高越好" data-method-few-shot="0">
+                <td><strong>v2.1.0</strong><span class="table-subtitle">2026-06-11 引入</span></td>
+                <td>用户上传<span class="table-subtitle">Parquet</span></td>
+                <td>humaneval</td>
+                <td>default · 160<span class="table-subtitle">合计 160</span></td>
+                <td>—</td>
+                <td><span class="status pending">待配置</span></td>
+                <td><div class="inline-actions"><a class="text-link" href="#cases" data-select-version>查看用例</a><a class="text-link" href="#method" data-select-version>配置方法</a></div></td>
+              </tr>
+              <tr data-version-row data-version-label="v2.0.0" data-version-split="test" data-case-count="158" data-method-status="configured" data-candidate-status="running" data-method-revision="3" data-method-type="evalscope" data-method-adapter="humaneval" data-method-metric="Pass@1 · 0–100 · 越高越好" data-method-few-shot="0" data-candidate-method-type="evalscope" data-candidate-method-adapter="humaneval" data-candidate-method-metric="Pass@1 · 0–100 · 越高越好" data-candidate-method-few-shot="1" data-candidate-method-prompt="完成以下代码：{{prompt}}">
+                <td><strong>v2.0.0</strong><span class="table-subtitle">2026-03-08 引入</span></td>
+                <td>ModelScope<span class="table-subtitle">commit 79a4b01</span></td>
+                <td>humaneval</td>
+                <td>test · 158<span class="table-subtitle">合计 158</span></td>
+                <td>EvalScope · humaneval</td>
+                <td><span class="status success">已配置</span><span class="table-subtitle">新配置校验中</span></td>
+                <td><a class="text-link" href="#cases" data-select-version>查看用例</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="footer-actions"><button class="button" type="button">加载更多版本</button></div>
+      </section>
+
+      <section id="method" class="section card">
+        <div class="card-head"><div><h2>配置评估方法</h2><p>HumanEval · <span data-current-version>v2.2.0</span> · <span data-current-split>test</span> <span data-current-count>164</span> 个用例</p></div><div class="inline-actions"><span class="status success" data-method-status>当前配置可用</span><span class="status failed" data-candidate-status>新配置校验失败</span></div></div>
+        <form data-demo-form data-method-form data-notice="#method-notice">
+          <input type="hidden" name="expected_method_revision" value="4" data-method-revision-input>
+          <div class="form-section">
+            <div class="field"><label class="required" for="method-type">评估方法</label><select id="method-type" data-method-choice><option value="evalscope">EvalScope 支持评估</option><option value="text_similarity">通用文本相似度评估</option><option value="custom" disabled>EvalScope 自定义插件评估（暂不可用）</option></select></div>
+          </div>
+          <div class="form-section form-grid" data-method-panel="evalscope">
+            <div class="field"><label class="required" for="adapter">Adapter</label><select id="adapter" required data-required-when-visible data-method-adapter><option value="">选择 Adapter</option><option value="humaneval" data-eval-split="test" data-primary-metric="Pass@1 · 0–100 · 越高越好" data-config-fields="few_shot,system_prompt,prompt">humaneval</option><option value="general_qa" data-eval-split="test" data-primary-metric="得分 · 0–100 · 越高越好" data-config-fields="system_prompt,prompt">general_qa</option></select><span class="field-hint">只显示与当前 schema 兼容的 Adapter；选择后同步更新 split、指标与参数字段。</span></div>
+            <div class="field"><label for="eval-split">Eval split</label><input id="eval-split" value="test" readonly data-method-split></div>
+            <div class="field"><label for="primary-metric">主要指标</label><input id="primary-metric" value="Pass@1 · 0–100 · 越高越好" readonly data-method-metric></div>
+            <div class="field" data-adapter-config-field="few_shot"><label for="few-shot">Few-shot 数量</label><input id="few-shot" type="number" value="0" min="0" data-method-few-shot></div>
+            <div class="field span-two" data-adapter-config-field="system_prompt"><label for="system-prompt">System prompt</label><input id="system-prompt" data-method-system placeholder="使用 Adapter 默认值"></div>
+            <div class="field span-two" data-adapter-config-field="prompt"><label for="prompt-template">Prompt</label><textarea id="prompt-template" data-method-prompt placeholder="使用 Adapter 默认值"></textarea></div>
+            <div class="field span-two"><label for="adapter-config">其他 Adapter 参数</label><textarea id="adapter-config" data-json-object data-method-adapter-config placeholder="可选 JSON 对象"></textarea><span class="field-hint">页面根据 Adapter 的 config_schema 显示常用字段，其余登记参数可以在此填写。</span></div>
+          </div>
+          <div class="form-section form-grid" data-method-panel="text_similarity" hidden>
+            <div class="field"><label class="required" for="similarity-algorithm">算法</label><select id="similarity-algorithm" data-required-when-visible data-method-similarity-algorithm><option>normalized_exact_match</option><option>exact_match</option><option>token_f1</option><option>rouge_l</option><option>levenshtein_ratio</option></select></div>
+            <div class="field"><label class="required" for="similarity-input-mode">请求输入</label><select id="similarity-input-mode" data-required-when-visible data-method-similarity-input-mode><option value="template">Prompt 模板</option><option value="messages_field">Messages 字段</option></select></div>
+            <div class="field span-two"><label class="required" for="similarity-prompt">Prompt 模板或 Messages key</label><textarea id="similarity-prompt" data-required-when-visible data-method-similarity-prompt placeholder="例如：请回答问题：{{question}}"></textarea></div>
+            <div class="field span-two"><label class="required" for="reference-fields">参考答案 key</label><input id="reference-fields" data-required-when-visible data-method-reference-fields placeholder="例如：answer, accepted_answers"><span class="field-hint">多个参考答案取最高分，全部用例得分取平均值。</span></div>
+            <div class="field span-two"><label for="algorithm-config">算法参数</label><textarea id="algorithm-config" data-json-object data-method-algorithm-config placeholder="可选 JSON 对象"></textarea><span class="field-hint">按照所选算法的 config_schema 填写。</span></div>
+            <div class="field"><label for="unicode-normalization">Unicode 规范化</label><select id="unicode-normalization" data-method-unicode-normalization><option value="NFKC">NFKC</option><option value="NFC">NFC</option><option value="none">不处理</option></select></div>
+            <div class="field span-two"><span class="field-label">文本规范化</span><div class="choice-row"><label class="choice"><input type="checkbox" checked data-method-normalization="trim"> 去除首尾空白</label><label class="choice"><input type="checkbox" checked data-method-normalization="collapse_whitespace"> 合并连续空白</label><label class="choice"><input type="checkbox" checked data-method-normalization="lowercase"> 转为小写</label><label class="choice"><input type="checkbox" data-method-normalization="remove_punctuation"> 移除标点</label></div></div>
+          </div>
+          <div class="form-section notice warning" data-method-locked hidden>当前版本已有候选配置正在校验，完成后可以继续修改。</div>
+          <div class="footer-actions"><button class="button" type="button" data-reset-method>恢复当前值</button><button class="button primary" type="submit">保存并校验全部用例</button></div>
+        </form>
+        <details class="panel" data-validation-errors open style="margin:0 20px 20px">
+          <summary>最近候选配置校验 · 已检查 164 / 164 个用例 · 3 个错误</summary>
+          <div class="panel-content">
+            <p class="muted">当前生效配置继续可用。修正候选配置后可以重新提交全部用例校验。</p>
+            <div class="table-wrap" tabindex="0" aria-label="评估方法校验错误">
+              <table><thead><tr><th>用例</th><th>字段</th><th>错误</th></tr></thead><tbody><tr><td>HumanEval/41</td><td>test</td><td>测试内容为空</td></tr><tr><td>HumanEval/87</td><td>entry_point</td><td>入口函数名称未匹配</td></tr><tr><td>HumanEval/129</td><td>prompt</td><td>Prompt 模板生成内容为空</td></tr></tbody></table>
+            </div>
+            <div class="pagination"><span>第 1–3 项，共 3 项</span><div class="pagination-buttons"><button class="button small" disabled>上一页</button><button class="button small" disabled>下一页</button></div></div>
+          </div>
+        </details>
+      </section>
+      <div id="method-notice" class="notice success" hidden style="margin-top:14px">校验任务已经创建，当前配置会继续使用到新配置校验成功。</div>
+
+      <section id="cases" class="section">
+        <div class="section-head">
+          <div><h2>用例</h2><p>HumanEval · <span data-current-version>v2.2.0</span>；表头按照当前 split 的数据 key 生成。</p></div>
+          <div class="inline-actions"><label class="field-label" for="split-select">Split</label><select id="split-select" style="width:150px"><option data-current-split-option>test · 164</option></select><select aria-label="下载内容" style="width:170px"><option>原文件</option><option>标准化数据</option><option>Manifest</option></select><button class="button small" type="button">下载</button></div>
+        </div>
+        <div class="table-wrap" tabindex="0" aria-label="评估集用例"><div data-case-table>
+          <table>
+            <thead><tr><th>task_id</th><th>prompt</th><th>canonical_solution</th><th>test</th><th>entry_point</th></tr></thead>
+            <tbody>
+              <tr><td>HumanEval/0</td><td class="truncate">from typing import List\n\ndef has_close_elements(numbers: List[float], threshold: float):</td><td><details><summary class="text-link">展开内容</summary><pre>for idx, elem in enumerate(numbers):
+    for idx2, elem2 in enumerate(numbers):
+        if idx != idx2 and abs(elem - elem2) &lt; threshold:
+            return True
+return False</pre></details></td><td class="truncate">assert has_close_elements([1.0, 2.0, 3.0], 0.5) == False</td><td>has_close_elements</td></tr>
+              <tr><td>HumanEval/1</td><td class="truncate">from typing import List\n\ndef separate_paren_groups(paren_string: str) -&gt; List[str]:</td><td><details><summary class="text-link">展开内容</summary><pre>result = []
+current = ""
+depth = 0
+...</pre></details></td><td class="truncate">assert separate_paren_groups('( ) (( ))') == ['()', '(())']</td><td>separate_paren_groups</td></tr>
+              <tr><td>HumanEval/2</td><td class="truncate">def truncate_number(number: float) -&gt; float:</td><td><details><summary class="text-link">展开内容</summary><pre>return number % 1.0</pre></details></td><td class="truncate">assert abs(truncate_number(3.5) - 0.5) &lt; 1e-6</td><td>truncate_number</td></tr>
+            </tbody>
+          </table>
+        </div></div>
+        <template data-case-template="v2.2.0">
+          <table>
+            <thead><tr><th>task_id</th><th>prompt</th><th>canonical_solution</th><th>test</th><th>entry_point</th></tr></thead>
+            <tbody>
+              <tr><td>HumanEval/0</td><td class="truncate">from typing import List\n\ndef has_close_elements(numbers: List[float], threshold: float):</td><td><details><summary class="text-link">展开内容</summary><pre>for idx, elem in enumerate(numbers):
+    for idx2, elem2 in enumerate(numbers):
+        if idx != idx2 and abs(elem - elem2) &lt; threshold:
+            return True
+return False</pre></details></td><td class="truncate">assert has_close_elements([1.0, 2.0, 3.0], 0.5) == False</td><td>has_close_elements</td></tr>
+              <tr><td>HumanEval/1</td><td class="truncate">from typing import List\n\ndef separate_paren_groups(paren_string: str) -&gt; List[str]:</td><td><details><summary class="text-link">展开内容</summary><pre>result = []
+current = ""
+depth = 0
+...</pre></details></td><td class="truncate">assert separate_paren_groups('( ) (( ))') == ['()', '(())']</td><td>separate_paren_groups</td></tr>
+            </tbody>
+          </table>
+        </template>
+        <template data-case-template="v2.1.0">
+          <table>
+            <thead><tr><th>id</th><th>instruction</th><th>reference_code</th><th>tests</th><th>function_name</th></tr></thead>
+            <tbody>
+              <tr><td>legacy/001</td><td class="truncate">判断一组浮点数中是否存在距离小于阈值的两个元素。</td><td><details><summary class="text-link">展开内容</summary><pre>def has_close_elements(numbers, threshold):
+    ...</pre></details></td><td class="truncate">["assert has_close_elements([1.0, 1.1], 0.2)"]</td><td>has_close_elements</td></tr>
+              <tr><td>legacy/002</td><td class="truncate">将包含空格的括号分组字符串转换为独立分组。</td><td><details><summary class="text-link">展开内容</summary><pre>def separate_paren_groups(value):
+    ...</pre></details></td><td class="truncate">["assert separate_paren_groups('( )') == ['()']"]</td><td>separate_paren_groups</td></tr>
+            </tbody>
+          </table>
+        </template>
+        <template data-case-template="v2.0.0">
+          <table>
+            <thead><tr><th>task_id</th><th>prompt</th><th>canonical_solution</th><th>test</th><th>entry_point</th><th>language</th></tr></thead>
+            <tbody>
+              <tr><td>HumanEval/0</td><td class="truncate">def has_close_elements(numbers, threshold):</td><td><details><summary class="text-link">展开内容</summary><pre>for left in numbers:
+    ...</pre></details></td><td class="truncate">assert has_close_elements([1.0, 2.0], 0.5) == False</td><td>has_close_elements</td><td>python</td></tr>
+              <tr><td>HumanEval/1</td><td class="truncate">def separate_paren_groups(paren_string):</td><td><details><summary class="text-link">展开内容</summary><pre>groups = []
+...</pre></details></td><td class="truncate">assert separate_paren_groups('( )') == ['()']</td><td>separate_paren_groups</td><td>python</td></tr>
+            </tbody>
+          </table>
+        </template>
+        <div class="pagination"><span data-case-range>第 1–20 项，共 164 项</span><div class="pagination-buttons"><button class="button small" disabled>上一页</button><button class="button small" aria-current="page">1</button><button class="button small">2</button><button class="button small">3</button><button class="button small">下一页</button></div></div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

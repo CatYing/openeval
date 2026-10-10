@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>评估任务</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M9 9h14v3H9zm0 6h9v3H9zm0 6h14v3H9z' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar" aria-label="主导航">
+      <a class="brand" href="index.html"><span class="brand-mark">OE</span><span>OpenEval</span></a>
+      <nav>
+        <a class="nav-home" href="index.html">首页</a>
+        <div class="nav-group"><p class="nav-label">评估集</p><a class="nav-link" href="all-datasets.html">全部评估集</a><a class="nav-link" href="dataset-import.html">引入评估集</a></div>
+        <div class="nav-group"><p class="nav-label">榜单</p><a class="nav-link" href="all-leaderboards.html">全部榜单</a><a class="nav-link" href="create-leaderboard.html">创建榜单</a></div>
+        <div class="nav-group"><p class="nav-label">模型评估</p><a class="nav-link" href="evaluation-tasks.html" aria-current="page">评估任务</a><a class="nav-link" href="create-evaluation.html">发起评估</a></div>
+      </nav>
+    </aside>
+
+    <main class="content">
+      <header class="page-head">
+        <div><h1>评估任务</h1><p>查看所有父任务、子任务状态、处理进度和得分。</p></div>
+        <a class="button primary" href="create-evaluation.html">发起评估</a>
+      </header>
+
+      <section class="grid four" aria-label="任务概况">
+        <article class="card metric"><span class="metric-label">运行中</span><strong class="metric-value">3</strong></article>
+        <article class="card metric"><span class="metric-label">等待调度</span><strong class="metric-value">2</strong></article>
+        <article class="card metric"><span class="metric-label">今日成功</span><strong class="metric-value">10</strong></article>
+        <article class="card metric"><span class="metric-label">今日部分成功</span><strong class="metric-value">2</strong></article>
+      </section>
+
+      <section class="section toolbar" aria-label="筛选评估任务">
+        <input type="search" aria-label="搜索任务" placeholder="搜索任务名称、任务 ID 或模型 ID">
+        <select aria-label="任务状态"><option>全部状态</option><option>等待调度</option><option>运行中</option><option>正在取消</option><option>成功</option><option>部分成功</option><option>失败</option><option>已取消</option></select>
+        <select aria-label="评估集"><option>全部评估集</option><option>HumanEval</option><option>MBPP</option><option>GeneralQA</option></select>
+        <select aria-label="排序"><option>创建时间从新到旧</option><option>更新时间从新到旧</option></select>
+      </section>
+
+      <div class="table-wrap" tabindex="0" aria-label="评估任务列表">
+        <table>
+          <thead><tr><th>任务</th><th>模型 ID</th><th>评估集版本</th><th>状态</th><th>总体进度</th><th>平均得分</th><th>创建时间</th><th>操作</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><a class="table-title" href="evaluation-task-detail.html">中文知识综合评估</a><span class="table-subtitle">eval_01J8S2K9</span></td>
+              <td>qwen3-32b</td>
+              <td><span class="dataset-chip">C-Eval v1.1</span></td>
+              <td><span class="status running">运行中</span></td>
+              <td><div class="progress"><div class="progress-label"><span>7,240 / 13,948</span><span>51.9%</span></div><div class="progress-track"><div class="progress-value" style="width:51.9%"></div></div></div></td>
+              <td><span class="empty-score">—</span></td>
+              <td>2026-09-17 15:32</td>
+              <td><div class="inline-actions"><a class="button small" href="evaluation-task-detail.html">查看详情</a><button class="button small danger" type="button" data-task-action data-task-id="9f1b6d20-7c2a-4e31-8a54-000000000006" data-task-display-id="eval_01J8S2K9" data-task-name="中文知识综合评估" data-show-notice="#cancel-task-panel">取消</button></div></td>
+            </tr>
+            <tr>
+              <td><a class="table-title" href="evaluation-task-detail.html">Qwen3 代码能力评估</a><span class="table-subtitle">eval_01J8R6M4</span></td>
+              <td>qwen3-235b-a22b</td>
+              <td><div class="dataset-list"><span class="dataset-chip">HumanEval v2.2.0</span><span class="dataset-chip">MBPP v1.2.0</span></div></td>
+              <td><span class="status partial">部分成功</span></td>
+              <td><div class="progress"><div class="progress-label"><span>612 / 1,138</span><span>53.8%</span></div><div class="progress-track"><div class="progress-value" style="width:53.8%"></div></div></div></td>
+              <td><span class="empty-score">—</span></td>
+              <td>2026-09-17 15:06</td>
+              <td><div class="inline-actions"><a class="button small" href="evaluation-task-detail.html">查看详情</a><button class="button small" type="button" data-task-action data-task-id="9f1b6d20-7c2a-4e31-8a54-000000000001" data-task-display-id="eval_01J8R6M4" data-task-name="Qwen3 代码能力评估" data-show-notice="#retry-task-panel">重试未成功项</button></div></td>
+            </tr>
+            <tr>
+              <td><a class="table-title" href="evaluation-task-detail.html">通用问答回归评估</a><span class="table-subtitle">eval_01J8QXM2</span></td>
+              <td>glm-4.5</td>
+              <td><span class="dataset-chip">GeneralQA v3</span></td>
+              <td><span class="status success">成功</span></td>
+              <td>820 / 820</td>
+              <td><span class="score">86.42</span></td>
+              <td>2026-09-17 14:20</td>
+              <td><a class="button small" href="evaluation-task-detail.html">查看详情</a></td>
+            </tr>
+            <tr>
+              <td><a class="table-title" href="evaluation-task-detail.html">工具调用综合评估</a><span class="table-subtitle">eval_01J8QV8A</span></td>
+              <td>deepseek-v3.1</td>
+              <td><div class="dataset-list"><span class="dataset-chip">GeneralFC v1</span><span class="dataset-chip">BFCL v3</span></div></td>
+              <td><span class="status partial">部分成功</span></td>
+              <td>640 / 980</td>
+              <td><span class="empty-score">—</span></td>
+              <td>2026-09-17 13:42</td>
+              <td><div class="inline-actions"><a class="button small" href="evaluation-task-detail.html">查看详情</a><button class="button small" type="button" data-task-action data-task-id="9f1b6d20-7c2a-4e31-8a54-000000000003" data-task-display-id="eval_01J8QV8A" data-task-name="工具调用综合评估" data-show-notice="#retry-task-panel">重试未成功项</button></div></td>
+            </tr>
+            <tr>
+              <td><a class="table-title" href="evaluation-task-detail.html">代码模型每日评估</a><span class="table-subtitle">eval_01J8QH7P</span></td>
+              <td>model-alpha</td>
+              <td><span class="dataset-chip">HumanEval v2.2.0</span></td>
+              <td><span class="status failed">失败</span></td>
+              <td>0 / 164</td>
+              <td><span class="empty-score">—</span></td>
+              <td>2026-09-17 12:28</td>
+              <td><div class="inline-actions"><a class="button small" href="evaluation-task-detail.html">查看详情</a><button class="button small" type="button" data-task-action data-task-id="9f1b6d20-7c2a-4e31-8a54-000000000004" data-task-display-id="eval_01J8QH7P" data-task-name="代码模型每日评估" data-show-notice="#retry-task-panel">重试</button></div></td>
+            </tr>
+            <tr>
+              <td><a class="table-title" href="evaluation-task-detail.html">长文本问答评估</a><span class="table-subtitle">eval_01J8PT31</span></td>
+              <td>qwen3-32b</td>
+              <td><span class="dataset-chip">LongContextQA 2026.08</span></td>
+              <td><span class="status cancelled">已取消</span></td>
+              <td>124 / 400</td>
+              <td><span class="empty-score">—</span></td>
+              <td>2026-09-17 10:11</td>
+              <td><div class="inline-actions"><a class="button small" href="evaluation-task-detail.html">查看详情</a><button class="button small" type="button" data-task-action data-task-id="9f1b6d20-7c2a-4e31-8a54-000000000005" data-task-display-id="eval_01J8PT31" data-task-name="长文本问答评估" data-show-notice="#retry-task-panel">重试未成功项</button></div></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="footer-actions"><button class="button" type="button">加载更多</button></div>
+
+      <form id="cancel-task-panel" class="section card card-body" data-demo-form data-task-action-panel data-notice="#cancel-task-notice" hidden>
+        <input type="hidden" name="task_id" data-action-task-id-input>
+        <div class="section-head"><div><h2>取消评估任务</h2><p><strong data-action-task-name></strong> · <span data-action-task-id></span></p><p>已经成功的子任务结果继续保留并参与榜单。</p></div><div class="inline-actions"><button class="button" type="button" data-dismiss-notice="#cancel-task-panel">返回</button><button class="button danger" type="submit">确认取消</button></div></div>
+      </form>
+      <div id="cancel-task-notice" class="notice success" hidden>取消请求已经提交。</div>
+
+      <form id="retry-task-panel" class="section card" data-demo-form data-validate-headers data-task-action-panel data-reset-on-task-action data-notice="#retry-task-notice" hidden>
+        <input type="hidden" name="task_id" data-action-task-id-input>
+        <div class="form-section"><h2>重试未成功项</h2><p><strong data-action-task-name></strong> · <span data-action-task-id></span></p><p>已经成功的子任务保持不变，只为失败或已取消的子任务创建新 Attempt。</p></div>
+        <div class="form-section">
+          <span class="field-label">鉴权 Header</span>
+          <div class="choice-row"><label class="choice"><input type="radio" name="headers_mode" value="reuse" checked data-credential-choice> 复用已有凭据</label><label class="choice"><input type="radio" name="headers_mode" value="replace" data-credential-choice> 替换凭据</label></div>
+          <div class="notice" style="margin-top:12px">新的 Header 值只写入 Kubernetes Secret，页面不会再次返回。</div>
+          <div data-credential-panel="replace" style="margin-top:12px" hidden>
+            <div id="retry-header-list" class="header-list" data-next-header="2">
+              <div class="header-row" role="group" aria-label="鉴权 Header 1"><input aria-label="Header 1 名称" placeholder="Authorization"><input id="retry-header-value-1" aria-label="Header 1 值" type="password" placeholder="Bearer ..."><div class="inline-actions"><button class="button small" type="button" data-reveal="#retry-header-value-1">显示</button></div></div>
+            </div>
+            <span class="field-hint">全部输入保持空白时清除已有 Header。</span>
+            <button class="button small" type="button" data-add-header="#retry-header-list" style="margin-top:8px">添加 Header</button>
+          </div>
+        </div>
+        <div class="footer-actions"><button class="button" type="button" data-dismiss-notice="#retry-task-panel">返回</button><button class="button primary" type="submit">创建重试 Attempt</button></div>
+      </form>
+      <div id="retry-task-notice" class="notice success" hidden>重试请求已经创建。</div>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>模型评估平台</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M9 9h14v3H9zm0 6h9v3H9zm0 6h14v3H9z' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar" aria-label="主导航">
+      <a class="brand" href="index.html"><span class="brand-mark">OE</span><span>OpenEval</span></a>
+      <nav>
+        <a class="nav-home" href="index.html" aria-current="page">首页</a>
+        <div class="nav-group">
+          <p class="nav-label">评估集</p>
+          <a class="nav-link" href="all-datasets.html">全部评估集</a>
+          <a class="nav-link" href="dataset-import.html">引入评估集</a>
+        </div>
+        <div class="nav-group">
+          <p class="nav-label">榜单</p>
+          <a class="nav-link" href="all-leaderboards.html">全部榜单</a>
+          <a class="nav-link" href="create-leaderboard.html">创建榜单</a>
+        </div>
+        <div class="nav-group">
+          <p class="nav-label">模型评估</p>
+          <a class="nav-link" href="evaluation-tasks.html">评估任务</a>
+          <a class="nav-link" href="create-evaluation.html">发起评估</a>
+        </div>
+      </nav>
+    </aside>
+
+    <main class="content">
+      <header class="page-head">
+        <div>
+          <h1>模型评估工作台</h1>
+          <p>管理评估集、发起模型评估，并通过统一得分查看模型表现。</p>
+        </div>
+        <div class="actions">
+          <a class="button" href="dataset-import.html">引入评估集</a>
+          <a class="button primary" href="create-evaluation.html">发起评估</a>
+        </div>
+      </header>
+
+      <section class="grid four" aria-label="平台概况">
+        <article class="card metric"><span class="metric-label">评估集</span><strong class="metric-value">24</strong><span class="metric-note">包含 61 个版本</span></article>
+        <article class="card metric"><span class="metric-label">榜单</span><strong class="metric-value">6</strong><span class="metric-note">收录 18 个模型</span></article>
+        <article class="card metric"><span class="metric-label">运行任务</span><strong class="metric-value">3</strong><span class="metric-note">共处理 1,284 个用例</span></article>
+        <article class="card metric"><span class="metric-label">今日完成</span><strong class="metric-value">12</strong><span class="metric-note">10 项成功，2 项部分成功</span></article>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div><h2>最近评估任务</h2><p>按照最近更新时间显示。</p></div>
+          <a class="text-link" href="evaluation-tasks.html">查看全部</a>
+        </div>
+        <div class="table-wrap" tabindex="0" aria-label="最近评估任务">
+          <table>
+            <thead><tr><th>任务</th><th>模型 ID</th><th>评估集</th><th>状态</th><th>进度</th><th>更新时间</th><th></th></tr></thead>
+            <tbody>
+              <tr>
+                <td><a class="table-title" href="evaluation-task-detail.html">Qwen3 代码能力评估</a><span class="table-subtitle">eval_01J8R6M4</span></td>
+                <td>qwen3-235b-a22b</td>
+                <td><div class="dataset-list"><span class="dataset-chip">HumanEval v2.2.0</span><span class="dataset-chip">MBPP v1.2.0</span></div></td>
+                <td><span class="status partial">部分成功</span></td>
+                <td><div class="progress"><div class="progress-label"><span>612 / 1,138</span><span>53.8%</span></div><div class="progress-track"><div class="progress-value" style="width:53.8%"></div></div></div></td>
+                <td>2 分钟前</td>
+                <td><a class="text-link" href="evaluation-task-detail.html">查看</a></td>
+              </tr>
+              <tr>
+                <td><a class="table-title" href="evaluation-task-detail.html">通用问答回归评估</a><span class="table-subtitle">eval_01J8QXM2</span></td>
+                <td>glm-4.5</td>
+                <td><span class="dataset-chip">GeneralQA v3</span></td>
+                <td><span class="status success">成功</span></td>
+                <td>820 / 820</td>
+                <td>18 分钟前</td>
+                <td><a class="text-link" href="evaluation-task-detail.html">查看</a></td>
+              </tr>
+              <tr>
+                <td><a class="table-title" href="evaluation-task-detail.html">工具调用综合评估</a><span class="table-subtitle">eval_01J8QV8A</span></td>
+                <td>deepseek-v3.1</td>
+                <td><div class="dataset-list"><span class="dataset-chip">GeneralFC v1</span><span class="dataset-chip">BFCL v3</span></div></td>
+                <td><span class="status partial">部分成功</span></td>
+                <td>640 / 980</td>
+                <td>41 分钟前</td>
+                <td><a class="text-link" href="evaluation-task-detail.html">查看</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="section grid two">
+        <article>
+          <div class="section-head"><div><h2>最近评估集</h2><p>按照最近成功引入时间显示。</p></div><a class="text-link" href="all-datasets.html">查看全部</a></div>
+          <div class="card">
+            <div class="card-body">
+              <a class="table-title" href="dataset-detail.html">HumanEval</a>
+              <p class="muted">用于衡量模型生成 Python 代码的能力。</p>
+              <div class="tag-list"><span class="tag selected">代码生成</span><span class="tag">Python</span><span class="tag">Pass@1</span></div>
+            </div>
+            <div class="card-body" style="border-top:1px solid var(--border)">
+              <a class="table-title" href="dataset-detail.html">GeneralQA</a>
+              <p class="muted">支持开放问答与多参考答案的通用数据。</p>
+              <div class="tag-list"><span class="tag selected">问答</span><span class="tag">文本相似度</span></div>
+            </div>
+            <div class="card-body" style="border-top:1px solid var(--border)">
+              <a class="table-title" href="dataset-detail.html">GeneralFC</a>
+              <p class="muted">覆盖工具选择、参数生成与函数调用格式校验。</p>
+              <div class="tag-list"><span class="tag selected">工具调用</span><span class="tag">JSON</span></div>
+            </div>
+          </div>
+        </article>
+
+        <article>
+          <div class="section-head"><div><h2>最近活跃榜单</h2><p>榜单配置或可用结果变化后更新。</p></div><a class="text-link" href="all-leaderboards.html">查看全部</a></div>
+          <div class="card">
+            <div class="card-body">
+              <a class="table-title" href="leaderboard-detail.html">代码能力综合榜</a>
+              <p class="muted">3 个评估集 · 12 个模型 · 最近更新于 8 分钟前</p>
+              <div class="dataset-list"><span class="dataset-chip">HumanEval</span><span class="dataset-chip">MBPP</span><span class="dataset-chip">LiveCodeBench</span></div>
+            </div>
+            <div class="card-body" style="border-top:1px solid var(--border)">
+              <a class="table-title" href="leaderboard-detail.html">中文知识能力榜</a>
+              <p class="muted">2 个评估集 · 9 个模型 · 最近更新于 1 小时前</p>
+              <div class="dataset-list"><span class="dataset-chip">C-Eval</span><span class="dataset-chip">CMMLU</span></div>
+            </div>
+            <div class="card-body" style="border-top:1px solid var(--border)">
+              <a class="table-title" href="leaderboard-detail.html">通用问答榜</a>
+              <p class="muted">3 个评估集 · 15 个模型 · 最近更新于 3 小时前</p>
+              <div class="dataset-list"><span class="dataset-chip">GeneralQA</span><span class="dataset-chip">LongContextQA</span><span class="dataset-chip">TruthfulQA</span></div>
+            </div>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

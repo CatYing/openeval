@@ -1,0 +1,1522 @@
+openapi: 3.1.0
+info:
+  title: CloudCore Compass Runner API
+  version: 1.0.0
+  description: Runner 任务输入、事件提交与对象访问票据接口。全部操作使用 attempt 专用回调令牌。
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+servers:
+  - url: /internal/v1
+tags:
+  - name: DatasetImportRunner
+    description: 数据引入 Runner
+  - name: MethodValidationRunner
+    description: 评估方法校验 Runner
+  - name: EvaluationRunner
+    description: 模型评估 Runner
+  - name: ObjectTickets
+    description: attempt 限定的对象访问票据
+security:
+  - RunnerCallbackToken: []
+paths:
+  /dataset-import-attempts/{attempt_id}/input:
+    get:
+      tags: [DatasetImportRunner]
+      operationId: getDatasetImportAttemptInput
+      summary: 获取数据引入 attempt 输入
+      description: 令牌的 runner_kind 与 attempt_id 必须与路径一致。响应返回服务端已连续接收的最大事件序号。
+      parameters:
+        - $ref: '#/components/parameters/AttemptId'
+      responses:
+        '200':
+          description: 查询成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DatasetImportAttemptInput'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /dataset-import-attempts/{attempt_id}/events:
+    post:
+      tags: [DatasetImportRunner]
+      operationId: createDatasetImportAttemptEvents
+      summary: 提交数据引入事件
+      description: 相同 sequence 与相同内容可以重复提交。相同 sequence 对应不同内容时返回 runner_sequence_conflict。completion 后拒绝更高序号。
+      parameters:
+        - $ref: '#/components/parameters/AttemptId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DatasetImportRunnerEventBatchRequest'
+      responses:
+        '200':
+          description: 事件已接收
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DatasetImportRunnerEventBatchResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /method-validation-attempts/{attempt_id}/input:
+    get:
+      tags: [MethodValidationRunner]
+      operationId: getMethodValidationAttemptInput
+      summary: 获取方法校验 attempt 输入
+      description: 返回不可修改的数据版本与候选方法快照，以及服务端已连续接收的最大事件序号。
+      parameters:
+        - $ref: '#/components/parameters/AttemptId'
+      responses:
+        '200':
+          description: 查询成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MethodValidationAttemptInput'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /method-validation-attempts/{attempt_id}/events:
+    post:
+      tags: [MethodValidationRunner]
+      operationId: createMethodValidationAttemptEvents
+      summary: 提交方法校验事件
+      description: 事件批次按 sequence 严格递增。响应返回连续确认位置与需要重传的序号。
+      parameters:
+        - $ref: '#/components/parameters/AttemptId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MethodValidationRunnerEventBatchRequest'
+      responses:
+        '200':
+          description: 事件已接收
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MethodValidationRunnerEventBatchResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /evaluation-attempts/{attempt_id}/input:
+    get:
+      tags: [EvaluationRunner]
+      operationId: getEvaluationAttemptInput
+      summary: 获取模型评估 attempt 输入
+      description: 响应包含模型公开配置和凭据文件位置，不包含 Header 值。评估事件继续提交到公开定义中的 Runner 回调接口。
+      parameters:
+        - $ref: '#/components/parameters/AttemptId'
+      responses:
+        '200':
+          description: 查询成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EvaluationAttemptInput'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /object-tickets:
+    post:
+      tags: [ObjectTickets]
+      operationId: createObjectTicket
+      summary: 创建短期对象访问票据
+      description: attempt_id、operation 与 storage_key 必须处于令牌授权范围。URL 字段可以包含签名查询参数。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ObjectTicketRequest'
+      responses:
+        '201':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ObjectTicket'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+components:
+  securitySchemes:
+    RunnerCallbackToken:
+      type: apiKey
+      in: header
+      name: X-Runner-Callback-Token
+      description: 令牌绑定 runner_kind 与 attempt_id，只能读取对应输入、提交对应事件并申请授权对象范围内的短期票据。业务终态后停止接受写操作。
+  parameters:
+    AttemptId:
+      name: attempt_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  responses:
+    Unauthorized:
+      description: 回调令牌缺少、无效或已经过期
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    Forbidden:
+      description: 令牌无权访问指定任务、attempt 或对象范围
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    MethodNotAllowed:
+      description: 请求方法不受支持
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    NotFound:
+      description: 资源不存在
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    Conflict:
+      description: sequence 内容冲突、attempt 已被替换、正在取消或已经进入终态
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    ValidationError:
+      description: 请求字段校验失败
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    InternalError:
+      description: 服务处理请求时发生错误
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    ServiceUnavailable:
+      description: 对象存储暂时不可用
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+  schemas:
+    ProblemDetails:
+      type: object
+      required: [error]
+      properties:
+        error:
+          $ref: '#/components/schemas/ApiError'
+    ApiError:
+      type: object
+      required: [code, message, field_errors, details, request_id]
+      properties:
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+        message:
+          type: string
+        field_errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldError'
+        details:
+          type: object
+          additionalProperties: true
+        request_id:
+          type: string
+    ErrorCode:
+      type: string
+      enum:
+        - invalid_request
+        - method_not_allowed
+        - internal_error
+        - runner_token_invalid
+        - runner_scope_forbidden
+        - runner_sequence_conflict
+        - attempt_not_current
+        - attempt_cancelling
+        - object_scope_forbidden
+        - resource_not_found
+        - validation_error
+        - dependency_unavailable
+    FieldError:
+      type: object
+      required: [path, code, message]
+      properties:
+        path:
+          type: string
+        code:
+          type: string
+        message:
+          type: string
+    PublicError:
+      type: object
+      required: [category, code, message, retryable]
+      properties:
+        category:
+          type: string
+          minLength: 1
+        code:
+          type: string
+          minLength: 1
+        message:
+          type: string
+          minLength: 1
+        retryable:
+          type: boolean
+        details:
+          type: object
+          additionalProperties: true
+    RunnerKind:
+      type: string
+      enum: [dataset_import, method_validation, evaluation]
+    RunnerPermission:
+      type: string
+      enum: [read_input, submit_events, request_object_tickets]
+    ObjectOperation:
+      type: string
+      enum: [read, write]
+    ObjectScopeMatch:
+      type: string
+      enum: [exact, prefix]
+    ObjectScope:
+      type: object
+      required: [operation, match, storage_key]
+      properties:
+        operation:
+          $ref: '#/components/schemas/ObjectOperation'
+        match:
+          $ref: '#/components/schemas/ObjectScopeMatch'
+        storage_key:
+          type: string
+          minLength: 1
+          description: match 为 prefix 时，该值必须以斜线结尾。
+    RunnerTokenScope:
+      type: object
+      required: [runner_kind, attempt_id, permissions, object_scopes, expires_at]
+      properties:
+        runner_kind:
+          $ref: '#/components/schemas/RunnerKind'
+        attempt_id:
+          type: string
+          format: uuid
+        permissions:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/RunnerPermission'
+        object_scopes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ObjectScope'
+        expires_at:
+          type: string
+          format: date-time
+    RunnerInputCommon:
+      type: object
+      required:
+        - attempt_id
+        - attempt_number
+        - runner_kind
+        - last_contiguous_sequence
+        - token_scope
+        - issued_at
+      properties:
+        attempt_id:
+          type: string
+          format: uuid
+        attempt_number:
+          type: integer
+          minimum: 1
+        runner_kind:
+          $ref: '#/components/schemas/RunnerKind'
+        last_contiguous_sequence:
+          type: integer
+          minimum: 0
+          description: 服务端已经连续接收的最大事件序号。Runner 从下一序号继续提交。
+        token_scope:
+          $ref: '#/components/schemas/RunnerTokenScope'
+        issued_at:
+          type: string
+          format: date-time
+    ObjectReference:
+      type: object
+      required: [storage_key, sha256, size_bytes, content_type]
+      properties:
+        storage_key:
+          type: string
+          minLength: 1
+        sha256:
+          type: string
+          pattern: '^[a-f0-9]{64}$'
+        size_bytes:
+          type: integer
+          minimum: 0
+        content_type:
+          type: string
+          minLength: 1
+    DatasetColumnType:
+      type: string
+      enum: [string, integer, number, boolean, object, array, null]
+    DatasetColumn:
+      type: object
+      required: [key, ordinal, data_type, nullable]
+      properties:
+        key:
+          type: string
+          minLength: 1
+        ordinal:
+          type: integer
+          minimum: 0
+        data_type:
+          $ref: '#/components/schemas/DatasetColumnType'
+        nullable:
+          type: boolean
+    DatasetSplit:
+      type: object
+      required: [name, case_count]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        case_count:
+          type: integer
+          minimum: 0
+    DatasetSnapshot:
+      type: object
+      required:
+        - dataset_id
+        - dataset_version_id
+        - dataset_name
+        - version_label
+        - subset_key
+        - case_count
+        - content_sha256
+        - columns
+        - splits
+        - manifest
+        - normalized_objects
+      properties:
+        dataset_id:
+          type: string
+          format: uuid
+        dataset_version_id:
+          type: string
+          format: uuid
+        dataset_name:
+          type: string
+          minLength: 1
+        version_label:
+          type: string
+          minLength: 1
+        subset_key:
+          type: string
+          minLength: 1
+        case_count:
+          type: integer
+          minimum: 0
+        content_sha256:
+          type: string
+          pattern: '^[a-f0-9]{64}$'
+        columns:
+          type: array
+          items:
+            $ref: '#/components/schemas/DatasetColumn'
+        splits:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/DatasetSplit'
+        manifest:
+          $ref: '#/components/schemas/ObjectReference'
+        normalized_objects:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/ObjectReference'
+    DatasetImportAttemptStatus:
+      type: string
+      enum: [queued, running, succeeded, failed, cancelled]
+    DatasetImportStage:
+      type: string
+      enum: [resolving_source, downloading, validating, normalizing, publishing]
+    DatasetImportTarget:
+      type: object
+      required:
+        - dataset_id
+        - dataset_name
+        - dataset_description
+        - dataset_tags
+        - dataset_version_id
+        - version_label
+        - subset_key
+      properties:
+        dataset_id:
+          type: string
+          format: uuid
+        dataset_name:
+          type: string
+          minLength: 1
+        dataset_description:
+          type: string
+        dataset_tags:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            minLength: 1
+        dataset_version_id:
+          type: string
+          format: uuid
+        version_label:
+          type: string
+          minLength: 1
+        subset_key:
+          type: string
+          minLength: 1
+        expected_subset_key:
+          anyOf:
+            - type: string
+              minLength: 1
+            - type: 'null'
+          description: 已有评估集的唯一 subset；新评估集使用 null。
+    UploadFileFormat:
+      type: string
+      enum: [json, jsonl, parquet, parquet_zip]
+    UploadDatasetImportSource:
+      type: object
+      required: [source_type, upload_id, file_name, file_format, object]
+      properties:
+        source_type:
+          type: string
+          const: upload
+        upload_id:
+          type: string
+          format: uuid
+        file_name:
+          type: string
+          minLength: 1
+        file_format:
+          $ref: '#/components/schemas/UploadFileFormat'
+        object:
+          $ref: '#/components/schemas/ObjectReference'
+    RemoteDatasetProvider:
+      type: string
+      enum: [huggingface, modelscope]
+    RemoteDatasetImportSource:
+      type: object
+      required: [source_type, dataset_repo, subset_key, resolved_commit, source_url]
+      properties:
+        source_type:
+          $ref: '#/components/schemas/RemoteDatasetProvider'
+        dataset_repo:
+          type: string
+          minLength: 1
+        config_name:
+          anyOf:
+            - type: string
+              minLength: 1
+            - type: 'null'
+        subset_key:
+          type: string
+          minLength: 1
+        requested_revision:
+          anyOf:
+            - type: string
+              minLength: 1
+            - type: 'null'
+        resolved_commit:
+          type: string
+          minLength: 1
+        source_url:
+          type: string
+          format: uri
+    DatasetImportSource:
+      oneOf:
+        - $ref: '#/components/schemas/UploadDatasetImportSource'
+        - $ref: '#/components/schemas/RemoteDatasetImportSource'
+      discriminator:
+        propertyName: source_type
+        mapping:
+          upload: '#/components/schemas/UploadDatasetImportSource'
+          huggingface: '#/components/schemas/RemoteDatasetImportSource'
+          modelscope: '#/components/schemas/RemoteDatasetImportSource'
+    DatasetImportOutput:
+      type: object
+      required: [normalized_prefix, manifest_storage_key]
+      properties:
+        normalized_prefix:
+          type: string
+          minLength: 1
+          pattern: '/$'
+        manifest_storage_key:
+          type: string
+          minLength: 1
+    DatasetImportAttemptInput:
+      allOf:
+        - $ref: '#/components/schemas/RunnerInputCommon'
+        - type: object
+          required: [import_id, attempt_status, target, source, output]
+          properties:
+            runner_kind:
+              type: string
+              const: dataset_import
+            import_id:
+              type: string
+              format: uuid
+            attempt_status:
+              $ref: '#/components/schemas/DatasetImportAttemptStatus'
+            target:
+              $ref: '#/components/schemas/DatasetImportTarget'
+            source:
+              $ref: '#/components/schemas/DatasetImportSource'
+            output:
+              $ref: '#/components/schemas/DatasetImportOutput'
+    RunnerEventCommon:
+      type: object
+      required: [sequence, occurred_at, type]
+      properties:
+        sequence:
+          type: integer
+          minimum: 1
+        occurred_at:
+          type: string
+          format: date-time
+        type:
+          type: string
+    RunnerLogLevel:
+      type: string
+      enum: [debug, info, warning, error]
+    DatasetImportProgressEvent:
+      allOf:
+        - $ref: '#/components/schemas/RunnerEventCommon'
+        - type: object
+          required: [stage, processed, total, unit]
+          properties:
+            type:
+              type: string
+              const: progress
+            stage:
+              $ref: '#/components/schemas/DatasetImportStage'
+            processed:
+              type: integer
+              minimum: 0
+            total:
+              type: integer
+              minimum: 0
+            unit:
+              type: string
+              minLength: 1
+    DatasetImportLogEvent:
+      allOf:
+        - $ref: '#/components/schemas/RunnerEventCommon'
+        - type: object
+          required: [level, stage, message]
+          properties:
+            type:
+              type: string
+              const: log
+            level:
+              $ref: '#/components/schemas/RunnerLogLevel'
+            stage:
+              $ref: '#/components/schemas/DatasetImportStage'
+            message:
+              type: string
+    DatasetImportArtifactKind:
+      type: string
+      enum: [normalized_shard, manifest, import_log]
+    DatasetImportArtifactEvent:
+      allOf:
+        - $ref: '#/components/schemas/RunnerEventCommon'
+        - type: object
+          required: [artifact_type, storage_key, file_name, content_type, size_bytes, sha256]
+          properties:
+            type:
+              type: string
+              const: artifact
+            artifact_type:
+              $ref: '#/components/schemas/DatasetImportArtifactKind'
+            storage_key:
+              type: string
+              minLength: 1
+            file_name:
+              type: string
+              minLength: 1
+            content_type:
+              type: string
+              minLength: 1
+            size_bytes:
+              type: integer
+              minimum: 0
+            sha256:
+              type: string
+              pattern: '^[a-f0-9]{64}$'
+            split:
+              anyOf:
+                - type: string
+                  minLength: 1
+                - type: 'null'
+            row_start:
+              anyOf:
+                - type: integer
+                  minimum: 0
+                - type: 'null'
+            row_end:
+              anyOf:
+                - type: integer
+                  minimum: 0
+                - type: 'null'
+    DatasetImportValidationSummary:
+      type: object
+      required: [subset_key, case_count, splits, columns, source_sha256, content_sha256, manifest]
+      properties:
+        subset_key:
+          type: string
+          minLength: 1
+        case_count:
+          type: integer
+          minimum: 0
+        splits:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/DatasetSplit'
+        columns:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/DatasetColumn'
+        source_sha256:
+          type: string
+          pattern: '^[a-f0-9]{64}$'
+        content_sha256:
+          type: string
+          pattern: '^[a-f0-9]{64}$'
+        manifest:
+          $ref: '#/components/schemas/ObjectReference'
+    DatasetImportSucceededEvent:
+      allOf:
+        - $ref: '#/components/schemas/RunnerEventCommon'
+        - type: object
+          required: [status, summary, error]
+          properties:
+            type:
+              type: string
+              const: completion
+            status:
+              type: string
+              const: succeeded
+            summary:
+              $ref: '#/components/schemas/DatasetImportValidationSummary'
+            error:
+              type: 'null'
+    DatasetImportFailedEvent:
+      allOf:
+        - $ref: '#/components/schemas/RunnerEventCommon'
+        - type: object
+          required: [status, summary, error]
+          properties:
+            type:
+              type: string
+              const: completion
+            status:
+              type: string
+              const: failed
+            summary:
+              type: 'null'
+            error:
+              $ref: '#/components/schemas/PublicError'
+    DatasetImportCancelledEvent:
+      allOf:
+        - $ref: '#/components/schemas/RunnerEventCommon'
+        - type: object
+          required: [status, summary, error]
+          properties:
+            type:
+              type: string
+              const: completion
+            status:
+              type: string
+              const: cancelled
+            summary:
+              type: 'null'
+            error:
+              anyOf:
+                - $ref: '#/components/schemas/PublicError'
+                - type: 'null'
+    DatasetImportCompletionEvent:
+      oneOf:
+        - $ref: '#/components/schemas/DatasetImportSucceededEvent'
+        - $ref: '#/components/schemas/DatasetImportFailedEvent'
+        - $ref: '#/components/schemas/DatasetImportCancelledEvent'
+    DatasetImportRunnerEvent:
+      oneOf:
+        - $ref: '#/components/schemas/DatasetImportProgressEvent'
+        - $ref: '#/components/schemas/DatasetImportLogEvent'
+        - $ref: '#/components/schemas/DatasetImportArtifactEvent'
+        - $ref: '#/components/schemas/DatasetImportCompletionEvent'
+      discriminator:
+        propertyName: type
+        mapping:
+          progress: '#/components/schemas/DatasetImportProgressEvent'
+          log: '#/components/schemas/DatasetImportLogEvent'
+          artifact: '#/components/schemas/DatasetImportArtifactEvent'
+          completion: '#/components/schemas/DatasetImportCompletionEvent'
+    DatasetImportRunnerEventBatchRequest:
+      type: object
+      required: [events]
+      properties:
+        events:
+          type: array
+          minItems: 1
+          maxItems: 500
+          description: 批次内 sequence 必须严格递增。
+          x-unique-by: sequence
+          items:
+            $ref: '#/components/schemas/DatasetImportRunnerEvent'
+    DatasetImportRunnerEventBatchResponse:
+      type: object
+      required: [accepted_through_sequence, missing_sequences, attempt_status, updated_at]
+      properties:
+        accepted_through_sequence:
+          type: integer
+          minimum: 0
+        missing_sequences:
+          type: array
+          uniqueItems: true
+          items:
+            type: integer
+            minimum: 1
+        attempt_status:
+          $ref: '#/components/schemas/DatasetImportAttemptStatus'
+        updated_at:
+          type: string
+          format: date-time
+    EvaluationMethodType:
+      type: string
+      enum: [evalscope, text_similarity]
+    MetricDefinition:
+      type: object
+      required: [name, value_min, value_max, higher_is_better, score_minimum, score_maximum, score_higher_is_better]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        value_min:
+          type: number
+        value_max:
+          type: number
+        higher_is_better:
+          type: boolean
+        score_minimum:
+          type: number
+          const: 0
+        score_maximum:
+          type: number
+          const: 100
+        score_higher_is_better:
+          type: boolean
+          const: true
+    TextNormalization:
+      type: object
+      required: [unicode_normalization, lowercase, trim, collapse_whitespace, remove_punctuation]
+      properties:
+        unicode_normalization:
+          type: string
+          enum: [none, NFC, NFKC]
+        lowercase:
+          type: boolean
+        trim:
+          type: boolean
+        collapse_whitespace:
+          type: boolean
+        remove_punctuation:
+          type: boolean
+    TemplateTextInput:
+      type: object
+      required: [mode, prompt_template, system_prompt]
+      properties:
+        mode:
+          type: string
+          const: template
+        prompt_template:
+          type: string
+          minLength: 1
+        system_prompt:
+          anyOf:
+            - type: string
+            - type: 'null'
+    MessagesFieldTextInput:
+      type: object
+      required: [mode, messages_field, system_prompt]
+      properties:
+        mode:
+          type: string
+          const: messages_field
+        messages_field:
+          type: string
+          minLength: 1
+        system_prompt:
+          anyOf:
+            - type: string
+            - type: 'null'
+    TextInput:
+      oneOf:
+        - $ref: '#/components/schemas/TemplateTextInput'
+        - $ref: '#/components/schemas/MessagesFieldTextInput'
+      discriminator:
+        propertyName: mode
+        mapping:
+          template: '#/components/schemas/TemplateTextInput'
+          messages_field: '#/components/schemas/MessagesFieldTextInput'
+    EvalScopeMethodSnapshot:
+      type: object
+      required:
+        - method_type
+        - adapter_id
+        - adapter_kind
+        - config
+        - eval_split
+        - train_split
+        - primary_metric
+        - evalscope_version
+        - evaluation_version
+        - catalog_release_digest
+        - runner_image_digest
+        - split_as_subset
+        - sandbox_required
+      properties:
+        method_type:
+          type: string
+          const: evalscope
+        adapter_id:
+          type: string
+          minLength: 1
+        adapter_kind:
+          type: string
+          enum: [builtin, general]
+        config:
+          type: object
+          additionalProperties: true
+        eval_split:
+          type: string
+          minLength: 1
+        train_split:
+          anyOf:
+            - type: string
+              minLength: 1
+            - type: 'null'
+        primary_metric:
+          $ref: '#/components/schemas/MetricDefinition'
+        evalscope_version:
+          type: string
+          minLength: 1
+        evaluation_version:
+          type: string
+          minLength: 1
+        catalog_release_digest:
+          type: string
+          minLength: 1
+        runner_image_digest:
+          type: string
+          pattern: '^sha256:[a-f0-9]{64}$'
+        split_as_subset:
+          type: boolean
+        sandbox_required:
+          type: boolean
+    TextSimilarityMethodSnapshot:
+      type: object
+      required:
+        - method_type
+        - algorithm_id
+        - algorithm_version
+        - package_digest
+        - input
+        - reference_fields
+        - multiple_reference_aggregation
+        - case_aggregation
+        - normalization
+        - algorithm_config
+        - eval_split
+        - primary_metric
+        - runner_image_digest
+      properties:
+        method_type:
+          type: string
+          const: text_similarity
+        algorithm_id:
+          type: string
+          enum: [exact_match, normalized_exact_match, token_f1, rouge_l, levenshtein_ratio]
+        algorithm_version:
+          type: string
+          minLength: 1
+        package_digest:
+          type: string
+          minLength: 1
+        input:
+          $ref: '#/components/schemas/TextInput'
+        reference_fields:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: string
+            minLength: 1
+        multiple_reference_aggregation:
+          type: string
+          const: max
+        case_aggregation:
+          type: string
+          const: mean
+        normalization:
+          $ref: '#/components/schemas/TextNormalization'
+        algorithm_config:
+          type: object
+          additionalProperties: true
+        eval_split:
+          type: string
+          minLength: 1
+        primary_metric:
+          $ref: '#/components/schemas/MetricDefinition'
+        runner_image_digest:
+          type: string
+          pattern: '^sha256:[a-f0-9]{64}$'
+    EvaluationMethodSnapshot:
+      oneOf:
+        - $ref: '#/components/schemas/EvalScopeMethodSnapshot'
+        - $ref: '#/components/schemas/TextSimilarityMethodSnapshot'
+      discriminator:
+        propertyName: method_type
+        mapping:
+          evalscope: '#/components/schemas/EvalScopeMethodSnapshot'
+          text_similarity: '#/components/schemas/TextSimilarityMethodSnapshot'
+    MethodValidationAttemptStatus:
+      type: string
+      enum: [queued, running, succeeded, failed]
+    MethodValidationOutput:
+      type: object
+      required: [artifact_prefix]
+      properties:
+        artifact_prefix:
+          type: string
+          minLength: 1
+          pattern: '/$'
+    MethodValidationAttemptInput:
+      allOf:
+        - $ref: '#/components/schemas/RunnerInputCommon'
+        - type: object
+          required:
+            - validation_id
+            - attempt_status
+            - candidate_revision
+            - dataset
+            - candidate_method
+            - eval_split
+            - total_cases
+            - output
+          properties:
+            runner_kind:
+              type: string
+              const: method_validation
+            validation_id:
+              type: string
+              format: uuid
+            attempt_status:
+              $ref: '#/components/schemas/MethodValidationAttemptStatus'
+            candidate_revision:
+              type: integer
+              minimum: 1
+            dataset:
+              $ref: '#/components/schemas/DatasetSnapshot'
+            candidate_method:
+              $ref: '#/components/schemas/EvaluationMethodSnapshot'
+            eval_split:
+              type: string
+              minLength: 1
+            total_cases:
+              type: integer
+              minimum: 0
+            output:
+              $ref: '#/components/schemas/MethodValidationOutput'
+    MethodValidationProgressEvent:
+      allOf:
+        - $ref: '#/components/schemas/RunnerEventCommon'
+        - type: object
+          required: [processed_cases, total_cases, error_count]
+          properties:
+            type:
+              type: string
+              const: progress
+            processed_cases:
+              type: integer
+              minimum: 0
+            total_cases:
+              type: integer
+              minimum: 0
+            error_count:
+              type: integer
+              minimum: 0
+    MethodValidationLogSource:
+      type: string
+      enum: [method_runner, evalscope, sandbox]
+    MethodValidationLogEvent:
+      allOf:
+        - $ref: '#/components/schemas/RunnerEventCommon'
+        - type: object
+          required: [level, source, message]
+          properties:
+            type:
+              type: string
+              const: log
+            level:
+              $ref: '#/components/schemas/RunnerLogLevel'
+            source:
+              $ref: '#/components/schemas/MethodValidationLogSource'
+            message:
+              type: string
+    MethodValidationErrorEvent:
+      allOf:
+        - $ref: '#/components/schemas/RunnerEventCommon'
+        - type: object
+          required: [case_id, field, code, message]
+          properties:
+            type:
+              type: string
+              const: validation_error
+            case_id:
+              anyOf:
+                - type: string
+                  minLength: 1
+                - type: 'null'
+            field:
+              anyOf:
+                - type: string
+                  minLength: 1
+                - type: 'null'
+            code:
+              type: string
+              minLength: 1
+            message:
+              type: string
+              minLength: 1
+    MethodValidationArtifactKind:
+      type: string
+      enum: [validation_report, validation_log]
+    MethodValidationArtifactEvent:
+      allOf:
+        - $ref: '#/components/schemas/RunnerEventCommon'
+        - type: object
+          required: [artifact_type, storage_key, file_name, content_type, size_bytes, sha256]
+          properties:
+            type:
+              type: string
+              const: artifact
+            artifact_type:
+              $ref: '#/components/schemas/MethodValidationArtifactKind'
+            storage_key:
+              type: string
+              minLength: 1
+            file_name:
+              type: string
+              minLength: 1
+            content_type:
+              type: string
+              minLength: 1
+            size_bytes:
+              type: integer
+              minimum: 0
+            sha256:
+              type: string
+              pattern: '^[a-f0-9]{64}$'
+    MethodValidationSucceededEvent:
+      allOf:
+        - $ref: '#/components/schemas/RunnerEventCommon'
+        - type: object
+          required: [status, processed_cases, total_cases, error_count, method_config_sha256, error]
+          properties:
+            type:
+              type: string
+              const: completion
+            status:
+              type: string
+              const: succeeded
+            processed_cases:
+              type: integer
+              minimum: 0
+            total_cases:
+              type: integer
+              minimum: 0
+            error_count:
+              type: integer
+              const: 0
+            method_config_sha256:
+              type: string
+              pattern: '^[a-f0-9]{64}$'
+            error:
+              type: 'null'
+    MethodValidationFailedEvent:
+      allOf:
+        - $ref: '#/components/schemas/RunnerEventCommon'
+        - type: object
+          required: [status, processed_cases, total_cases, error_count, method_config_sha256, error]
+          properties:
+            type:
+              type: string
+              const: completion
+            status:
+              type: string
+              const: failed
+            processed_cases:
+              type: integer
+              minimum: 0
+            total_cases:
+              type: integer
+              minimum: 0
+            error_count:
+              type: integer
+              minimum: 0
+            method_config_sha256:
+              anyOf:
+                - type: string
+                  pattern: '^[a-f0-9]{64}$'
+                - type: 'null'
+            error:
+              $ref: '#/components/schemas/PublicError'
+    MethodValidationCompletionEvent:
+      oneOf:
+        - $ref: '#/components/schemas/MethodValidationSucceededEvent'
+        - $ref: '#/components/schemas/MethodValidationFailedEvent'
+    MethodValidationRunnerEvent:
+      oneOf:
+        - $ref: '#/components/schemas/MethodValidationProgressEvent'
+        - $ref: '#/components/schemas/MethodValidationLogEvent'
+        - $ref: '#/components/schemas/MethodValidationErrorEvent'
+        - $ref: '#/components/schemas/MethodValidationArtifactEvent'
+        - $ref: '#/components/schemas/MethodValidationCompletionEvent'
+      discriminator:
+        propertyName: type
+        mapping:
+          progress: '#/components/schemas/MethodValidationProgressEvent'
+          log: '#/components/schemas/MethodValidationLogEvent'
+          validation_error: '#/components/schemas/MethodValidationErrorEvent'
+          artifact: '#/components/schemas/MethodValidationArtifactEvent'
+          completion: '#/components/schemas/MethodValidationCompletionEvent'
+    MethodValidationRunnerEventBatchRequest:
+      type: object
+      required: [events]
+      properties:
+        events:
+          type: array
+          minItems: 1
+          maxItems: 500
+          description: 批次内 sequence 必须严格递增。
+          x-unique-by: sequence
+          items:
+            $ref: '#/components/schemas/MethodValidationRunnerEvent'
+    MethodValidationRunnerEventBatchResponse:
+      type: object
+      required: [accepted_through_sequence, missing_sequences, attempt_status, updated_at]
+      properties:
+        accepted_through_sequence:
+          type: integer
+          minimum: 0
+        missing_sequences:
+          type: array
+          uniqueItems: true
+          items:
+            type: integer
+            minimum: 1
+        attempt_status:
+          $ref: '#/components/schemas/MethodValidationAttemptStatus'
+        updated_at:
+          type: string
+          format: date-time
+    EvaluationAttemptStatus:
+      type: string
+      enum: [queued, scheduling, running, scoring, saving_results, waiting_retry, succeeded, failed, cancelling, cancelled]
+    ModelEndpointRunnerSnapshot:
+      type: object
+      required: [base_url, model_id, header_names, credentials_file_path]
+      properties:
+        base_url:
+          type: string
+          format: uri
+          pattern: '^https?://'
+        model_id:
+          type: string
+          minLength: 1
+        header_names:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            minLength: 1
+        credentials_file_path:
+          type: string
+          minLength: 1
+          description: Kubernetes Secret 只读挂载文件位置。响应不会包含 Header 值。
+    GenerationConfig:
+      type: object
+      properties:
+        temperature:
+          type: number
+          minimum: 0
+          maximum: 2
+        max_tokens:
+          type: integer
+          minimum: 1
+        top_p:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 1
+        seed:
+          type: integer
+        request_timeout:
+          type: number
+          exclusiveMinimum: 0
+        eval_batch_size:
+          type: integer
+          minimum: 1
+        reasoning_effort:
+          type: string
+          minLength: 1
+        extra_body:
+          type: object
+          additionalProperties: true
+    ActiveEvaluationMethod:
+      type: object
+      required: [method_revision_id, revision, method]
+      properties:
+        method_revision_id:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+          minimum: 1
+        method:
+          $ref: '#/components/schemas/EvaluationMethodSnapshot'
+    EvaluationRuntimeSnapshot:
+      type: object
+      required:
+        - release_id
+        - runner_image_digest
+        - package_digest
+        - evaluation_version
+        - config_sha256
+        - dataset_manifest_sha256
+      properties:
+        release_id:
+          type: string
+          format: uuid
+        runner_image_digest:
+          type: string
+          pattern: '^sha256:[a-f0-9]{64}$'
+        package_digest:
+          type: string
+          minLength: 1
+        evalscope_version:
+          anyOf:
+            - type: string
+              minLength: 1
+            - type: 'null'
+        evaluation_version:
+          type: string
+          minLength: 1
+        config_sha256:
+          type: string
+          pattern: '^[a-f0-9]{64}$'
+        dataset_manifest_sha256:
+          type: string
+          pattern: '^[a-f0-9]{64}$'
+    SandboxRuntime:
+      type: object
+      required: [required, base_url, credentials_file_path]
+      properties:
+        required:
+          type: boolean
+        base_url:
+          anyOf:
+            - type: string
+              format: uri
+            - type: 'null'
+        credentials_file_path:
+          anyOf:
+            - type: string
+              minLength: 1
+            - type: 'null'
+    EvaluationArtifactType:
+      type: string
+      enum: [evalscope_report, text_similarity_report, html_report, model_outputs, case_scores, logs, task_config, manifest]
+    EvaluationOutput:
+      type: object
+      required: [artifact_prefix, required_artifacts]
+      properties:
+        artifact_prefix:
+          type: string
+          minLength: 1
+          pattern: '/$'
+        required_artifacts:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/EvaluationArtifactType'
+    EvaluationAttemptInput:
+      allOf:
+        - $ref: '#/components/schemas/RunnerInputCommon'
+        - type: object
+          required:
+            - task_id
+            - child_run_id
+            - attempt_status
+            - model
+            - generation_config
+            - dataset
+            - active_method
+            - runtime
+            - sandbox
+            - output
+          properties:
+            runner_kind:
+              type: string
+              const: evaluation
+            task_id:
+              type: string
+              format: uuid
+            child_run_id:
+              type: string
+              format: uuid
+            attempt_status:
+              $ref: '#/components/schemas/EvaluationAttemptStatus'
+            model:
+              $ref: '#/components/schemas/ModelEndpointRunnerSnapshot'
+            generation_config:
+              $ref: '#/components/schemas/GenerationConfig'
+            dataset:
+              $ref: '#/components/schemas/DatasetSnapshot'
+            active_method:
+              $ref: '#/components/schemas/ActiveEvaluationMethod'
+            runtime:
+              $ref: '#/components/schemas/EvaluationRuntimeSnapshot'
+            sandbox:
+              $ref: '#/components/schemas/SandboxRuntime'
+            output:
+              $ref: '#/components/schemas/EvaluationOutput'
+    ReadObjectTicketRequest:
+      type: object
+      required: [attempt_id, operation, storage_key]
+      properties:
+        attempt_id:
+          type: string
+          format: uuid
+        operation:
+          type: string
+          const: read
+        storage_key:
+          type: string
+          minLength: 1
+    WriteObjectTicketRequest:
+      type: object
+      required: [attempt_id, operation, storage_key, content_type, size_bytes, sha256]
+      properties:
+        attempt_id:
+          type: string
+          format: uuid
+        operation:
+          type: string
+          const: write
+        storage_key:
+          type: string
+          minLength: 1
+        content_type:
+          type: string
+          minLength: 1
+        size_bytes:
+          type: integer
+          minimum: 0
+        sha256:
+          type: string
+          pattern: '^[a-f0-9]{64}$'
+    ObjectTicketRequest:
+      oneOf:
+        - $ref: '#/components/schemas/ReadObjectTicketRequest'
+        - $ref: '#/components/schemas/WriteObjectTicketRequest'
+      discriminator:
+        propertyName: operation
+        mapping:
+          read: '#/components/schemas/ReadObjectTicketRequest'
+          write: '#/components/schemas/WriteObjectTicketRequest'
+    ObjectTicket:
+      type: object
+      required: [ticket_id, attempt_id, operation, storage_key, method, url, required_headers, expires_at]
+      properties:
+        ticket_id:
+          type: string
+          format: uuid
+        attempt_id:
+          type: string
+          format: uuid
+        operation:
+          $ref: '#/components/schemas/ObjectOperation'
+        storage_key:
+          type: string
+          minLength: 1
+        method:
+          type: string
+          enum: [GET, PUT]
+        url:
+          type: string
+          format: uri
+          description: 对象票据中唯一允许包含签名查询参数的字段。
+        required_headers:
+          type: object
+          additionalProperties:
+            type: string
+        expires_at:
+          type: string
+          format: date-time

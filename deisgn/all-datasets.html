@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>全部评估集</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M9 9h14v3H9zm0 6h9v3H9zm0 6h14v3H9z' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar" aria-label="主导航">
+      <a class="brand" href="index.html"><span class="brand-mark">OE</span><span>OpenEval</span></a>
+      <nav>
+        <a class="nav-home" href="index.html">首页</a>
+        <div class="nav-group"><p class="nav-label">评估集</p><a class="nav-link" href="all-datasets.html" aria-current="page">全部评估集</a><a class="nav-link" href="dataset-import.html">引入评估集</a></div>
+        <div class="nav-group"><p class="nav-label">榜单</p><a class="nav-link" href="all-leaderboards.html">全部榜单</a><a class="nav-link" href="create-leaderboard.html">创建榜单</a></div>
+        <div class="nav-group"><p class="nav-label">模型评估</p><a class="nav-link" href="evaluation-tasks.html">评估任务</a><a class="nav-link" href="create-evaluation.html">发起评估</a></div>
+      </nav>
+    </aside>
+
+    <main class="content">
+      <header class="page-head">
+        <div><h1>全部评估集</h1><p>查看已经引入的评估集、版本与评估方法状态。</p></div>
+        <a class="button primary" href="dataset-import.html">引入评估集</a>
+      </header>
+
+      <section class="toolbar" aria-label="筛选评估集">
+        <input aria-label="搜索评估集" type="search" placeholder="搜索名称、简介或 Tag">
+        <select aria-label="Tag"><option>全部 Tag</option><option>代码生成</option><option>问答</option><option>工具调用</option></select>
+        <select aria-label="来源"><option>全部来源</option><option>用户上传</option><option>Hugging Face</option><option>ModelScope</option></select>
+        <select aria-label="评估方法状态"><option>全部方法状态</option><option>已配置</option><option>待配置</option><option>校验中</option><option>校验失败</option></select>
+      </section>
+
+      <section class="grid three" aria-label="评估集列表">
+        <article class="card catalog-card">
+          <h2>HumanEval</h2>
+          <div class="versions" title="v2.2.0、v2.1.0、v2.0.0">版本：v2.2.0、v2.1.0、v2.0.0</div>
+          <p class="description">用于衡量模型生成 Python 代码的能力。</p>
+          <div class="tag-list"><span class="tag selected">代码生成</span><span class="tag">Python</span><span class="tag">Pass@1</span></div>
+          <a class="card-link" href="dataset-detail.html"><span>3 个版本</span><span>查看详情 →</span></a>
+        </article>
+
+        <article class="card catalog-card">
+          <h2>GeneralQA</h2>
+          <div class="versions">版本：v3、v2、v1</div>
+          <p class="description">支持开放问答、多参考答案与通用文本相似度评分。</p>
+          <div class="tag-list"><span class="tag selected">问答</span><span class="tag">文本相似度</span><span class="tag">中文</span></div>
+          <a class="card-link" href="dataset-detail.html"><span>3 个版本</span><span>查看详情 →</span></a>
+        </article>
+
+        <article class="card catalog-card">
+          <h2>GeneralFC</h2>
+          <div class="versions">版本：2026.09、2026.06</div>
+          <p class="description">覆盖工具选择、参数生成与函数调用格式校验。</p>
+          <div class="tag-list"><span class="tag selected">工具调用</span><span class="tag">JSON</span><span class="tag">Agent</span></div>
+          <a class="card-link" href="dataset-detail.html"><span>2 个版本</span><span>查看详情 →</span></a>
+        </article>
+
+        <article class="card catalog-card">
+          <h2>C-Eval</h2>
+          <div class="versions">版本：v1.2、v1.1、v1.0</div>
+          <p class="description">覆盖多个学科与难度等级的中文选择题评估集。</p>
+          <div class="tag-list"><span class="tag selected">中文</span><span class="tag">知识</span><span class="tag">选择题</span></div>
+          <a class="card-link" href="dataset-detail.html"><span>3 个版本</span><span>查看详情 →</span></a>
+        </article>
+
+        <article class="card catalog-card">
+          <h2>LongContextQA</h2>
+          <div class="versions">版本：2026.08</div>
+          <p class="description">通过长文档问答测试模型的信息定位与回答能力。</p>
+          <div class="tag-list"><span class="tag selected">长文本</span><span class="tag">问答</span><span class="tag">检索</span></div>
+          <a class="card-link" href="dataset-detail.html"><span>1 个版本</span><span>查看详情 →</span></a>
+        </article>
+
+        <article class="card catalog-card">
+          <h2>SQLBench</h2>
+          <div class="versions">版本：v4、v3、v2、v1</div>
+          <p class="description">根据数据库结构和自然语言问题生成可执行 SQL。</p>
+          <div class="tag-list"><span class="tag selected">SQL</span><span class="tag">代码生成</span><span class="tag">数据库</span></div>
+          <a class="card-link" href="dataset-detail.html"><span>4 个版本</span><span>查看详情 →</span></a>
+        </article>
+      </section>
+
+      <div class="footer-actions"><button class="button" type="button">加载更多</button></div>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>榜单详情</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M9 9h14v3H9zm0 6h9v3H9zm0 6h14v3H9z' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar" aria-label="主导航">
+      <a class="brand" href="index.html"><span class="brand-mark">OE</span><span>OpenEval</span></a>
+      <nav>
+        <a class="nav-home" href="index.html">首页</a>
+        <div class="nav-group"><p class="nav-label">评估集</p><a class="nav-link" href="all-datasets.html">全部评估集</a><a class="nav-link" href="dataset-import.html">引入评估集</a></div>
+        <div class="nav-group"><p class="nav-label">榜单</p><a class="nav-link" href="all-leaderboards.html" aria-current="page">全部榜单</a><a class="nav-link" href="create-leaderboard.html">创建榜单</a></div>
+        <div class="nav-group"><p class="nav-label">模型评估</p><a class="nav-link" href="evaluation-tasks.html">评估任务</a><a class="nav-link" href="create-evaluation.html">发起评估</a></div>
+      </nav>
+    </aside>
+
+    <main class="content">
+      <header class="page-head">
+        <div><h1>代码能力综合榜</h1><p>综合衡量代码生成、基础编程与在线题目解决能力。</p></div>
+        <div class="actions"><a class="button" href="edit-leaderboard.html">编辑榜单</a><a class="button danger" href="edit-leaderboard.html#delete-leaderboard">删除榜单</a></div>
+      </header>
+
+      <section class="grid four">
+        <article class="card metric"><span class="metric-label">已排名模型</span><strong class="metric-value">12</strong></article>
+        <article class="card metric"><span class="metric-label">等待完整结果</span><strong class="metric-value">3</strong></article>
+        <article class="card metric"><span class="metric-label">评估集</span><strong class="metric-value">3</strong></article>
+        <article class="card metric"><span class="metric-label">最近活跃</span><strong class="metric-value" style="font-size:18px">8 分钟前</strong></article>
+      </section>
+
+      <section class="section card">
+        <div class="card-head"><div><h2>评估集组成</h2><p>所有评估集得分等权计算平均分。</p></div></div>
+        <div class="card-body dataset-list"><a class="dataset-chip" href="dataset-detail.html">HumanEval · v2.2.0</a><a class="dataset-chip" href="dataset-detail.html">MBPP · v1.2.0</a><a class="dataset-chip" href="dataset-detail.html">LiveCodeBench · 2026.08</a></div>
+      </section>
+
+      <section class="section">
+        <div class="section-head"><div><h2>模型排名</h2><p>使用每个模型在各版本上的最近成功结果。</p></div><input type="search" aria-label="搜索模型" placeholder="搜索模型 ID" style="width:240px"></div>
+        <div class="table-wrap" tabindex="0" aria-label="榜单排名">
+          <table>
+            <thead><tr><th>排名</th><th>模型 ID</th><th>HumanEval</th><th>MBPP</th><th>LiveCodeBench</th><th>平均得分</th><th>最近结果</th></tr></thead>
+            <tbody>
+              <tr><td><span class="rank first">1</span></td><td><strong>qwen3-235b-a22b</strong></td><td><a class="text-link" href="evaluation-task-detail.html" aria-label="查看 qwen3-235b-a22b 的 HumanEval 得分来源">92.68</a></td><td><a class="text-link" href="evaluation-task-detail.html" aria-label="查看 qwen3-235b-a22b 的 MBPP 得分来源">88.51</a></td><td><a class="text-link" href="evaluation-task-detail.html" aria-label="查看 qwen3-235b-a22b 的 LiveCodeBench 得分来源">81.44</a></td><td><span class="score">87.54</span></td><td><a class="text-link" href="evaluation-task-detail.html">8 分钟前</a></td></tr>
+              <tr><td><span class="rank second">2</span></td><td><strong>deepseek-v3.1</strong></td><td><a class="text-link" href="evaluation-task-detail.html" aria-label="查看 deepseek-v3.1 的 HumanEval 得分来源">90.85</a></td><td><a class="text-link" href="evaluation-task-detail.html" aria-label="查看 deepseek-v3.1 的 MBPP 得分来源">86.22</a></td><td><a class="text-link" href="evaluation-task-detail.html" aria-label="查看 deepseek-v3.1 的 LiveCodeBench 得分来源">80.03</a></td><td><span class="score">85.70</span></td><td><a class="text-link" href="evaluation-task-detail.html">26 分钟前</a></td></tr>
+              <tr><td><span class="rank second">2</span></td><td><strong>glm-4.5</strong></td><td><a class="text-link" href="evaluation-task-detail.html" aria-label="查看 glm-4.5 的 HumanEval 得分来源">90.21</a></td><td><a class="text-link" href="evaluation-task-detail.html" aria-label="查看 glm-4.5 的 MBPP 得分来源">87.94</a></td><td><a class="text-link" href="evaluation-task-detail.html" aria-label="查看 glm-4.5 的 LiveCodeBench 得分来源">78.95</a></td><td><span class="score">85.70</span></td><td><a class="text-link" href="evaluation-task-detail.html">1 小时前</a></td></tr>
+              <tr><td><span class="rank">4</span></td><td><strong>claude-sonnet-4</strong></td><td><a class="text-link" href="evaluation-task-detail.html" aria-label="查看 claude-sonnet-4 的 HumanEval 得分来源">89.02</a></td><td><a class="text-link" href="evaluation-task-detail.html" aria-label="查看 claude-sonnet-4 的 MBPP 得分来源">84.16</a></td><td><a class="text-link" href="evaluation-task-detail.html" aria-label="查看 claude-sonnet-4 的 LiveCodeBench 得分来源">79.40</a></td><td><span class="score">84.19</span></td><td><a class="text-link" href="evaluation-task-detail.html">2 小时前</a></td></tr>
+              <tr><td><span class="empty-score">—</span></td><td><strong>model-alpha</strong><span class="table-subtitle">缺少 LiveCodeBench</span></td><td><a class="text-link" href="evaluation-task-detail.html" aria-label="查看 model-alpha 的 HumanEval 得分来源">86.58</a></td><td><a class="text-link" href="evaluation-task-detail.html" aria-label="查看 model-alpha 的 MBPP 得分来源">83.10</a></td><td><span class="empty-score">缺少结果</span></td><td><span class="empty-score">—</span></td><td><a class="text-link" href="evaluation-task-detail.html">3 小时前</a></td></tr>
+              <tr><td><span class="empty-score">—</span></td><td><strong>model-beta</strong><span class="table-subtitle">仅有 1 项结果</span></td><td><a class="text-link" href="evaluation-task-detail.html" aria-label="查看 model-beta 的 HumanEval 得分来源">84.76</a></td><td><span class="empty-score">缺少结果</span></td><td><span class="empty-score">缺少结果</span></td><td><span class="empty-score">—</span></td><td><a class="text-link" href="evaluation-task-detail.html">昨天</a></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pagination"><span>已经显示 6 个模型</span><div class="pagination-buttons"><button class="button small">加载更多</button></div></div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

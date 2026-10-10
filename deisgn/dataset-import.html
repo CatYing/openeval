@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>引入评估集</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M9 9h14v3H9zm0 6h9v3H9zm0 6h14v3H9z' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar" aria-label="主导航">
+      <a class="brand" href="index.html"><span class="brand-mark">OE</span><span>OpenEval</span></a>
+      <nav>
+        <a class="nav-home" href="index.html">首页</a>
+        <div class="nav-group"><p class="nav-label">评估集</p><a class="nav-link" href="all-datasets.html">全部评估集</a><a class="nav-link" href="dataset-import.html" aria-current="page">引入评估集</a></div>
+        <div class="nav-group"><p class="nav-label">榜单</p><a class="nav-link" href="all-leaderboards.html">全部榜单</a><a class="nav-link" href="create-leaderboard.html">创建榜单</a></div>
+        <div class="nav-group"><p class="nav-label">模型评估</p><a class="nav-link" href="evaluation-tasks.html">评估任务</a><a class="nav-link" href="create-evaluation.html">发起评估</a></div>
+      </nav>
+    </aside>
+
+    <main class="content">
+      <header class="page-head"><div><h1>引入评估集</h1><p>上传文件，或从 Hugging Face 与 ModelScope 引入公开数据。</p></div></header>
+
+      <div class="tabs" data-tabs="dataset-import" role="tablist" aria-label="引入页面">
+        <button id="import-tab" class="tab" type="button" role="tab" aria-selected="true" aria-controls="import-panel" data-tab-target="import">引入</button>
+        <button id="import-tasks-tab" class="tab" type="button" role="tab" aria-selected="false" aria-controls="import-tasks-panel" tabindex="-1" data-tab-target="tasks">引入任务列表</button>
+      </div>
+
+      <section id="import-panel" role="tabpanel" aria-labelledby="import-tab" data-tab-group="dataset-import" data-tab-panel="import">
+        <form class="card" data-demo-form data-notice="#import-notice">
+          <div class="form-section">
+            <h2>评估集归属</h2><p>创建新的评估集，或向已有评估集增加不可变版本。</p>
+            <div class="choice-row">
+              <label class="choice"><input type="radio" name="dataset-mode" value="new" checked data-dataset-choice> 创建新评估集</label>
+              <label class="choice"><input type="radio" name="dataset-mode" value="existing" data-dataset-choice> 新增已有评估集版本</label>
+            </div>
+            <div data-dataset-panel="new" class="form-grid" style="margin-top:18px">
+              <div class="field span-two"><label class="required" for="dataset-name">评估集名称</label><input id="dataset-name" required data-required-when-visible placeholder="例如：CustomerSupportQA"></div>
+              <div class="field span-two"><label class="required" for="dataset-description">简介</label><textarea id="dataset-description" required data-required-when-visible placeholder="使用一句话说明评估目标和内容"></textarea></div>
+              <div class="field span-two"><label for="dataset-tags">Tag</label><input id="dataset-tags" placeholder="输入后按 Enter，例如：问答、中文、客服"><span class="field-hint">最多 20 个，每个最多 32 个字符。</span></div>
+            </div>
+            <div data-dataset-panel="existing" class="form-grid" style="margin-top:18px" hidden>
+              <div class="field span-two"><label for="existing-dataset-query">搜索已有评估集</label><input id="existing-dataset-query" type="search" placeholder="输入评估集名称"></div>
+              <div class="field span-two"><label class="required" for="existing-dataset">已有评估集</label><select id="existing-dataset" data-required-when-visible><option value="">选择评估集</option><option>HumanEval · subset humaneval</option><option>GeneralQA · subset generalqa</option></select><span class="field-hint">新版本沿用所选评估集的名称、简介、Tag 与 subset。</span></div>
+              <div class="span-two"><button class="button small" type="button">加载更多评估集</button></div>
+            </div>
+            <div class="form-grid" style="margin-top:18px">
+              <div class="field span-two"><label class="required" for="version-name">版本名称</label><input id="version-name" required placeholder="例如：2026.09"></div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <h2>数据来源</h2><p>远程来源会保存不可变 revision，并引入所选 subset 的全部 split。</p>
+            <div class="choice-row">
+              <label class="choice"><input type="radio" name="source" value="upload" checked data-source-choice> 上传文件</label>
+              <label class="choice"><input type="radio" name="source" value="huggingface" data-source-choice> Hugging Face</label>
+              <label class="choice"><input type="radio" name="source" value="modelscope" data-source-choice> ModelScope</label>
+            </div>
+
+            <div data-source-panel="upload" style="margin-top:18px">
+              <label class="dropzone">
+                <span><strong>选择文件或拖放到这里</strong>支持 JSON、JSONL、Parquet，以及仅包含同一 split Parquet 分片的 ZIP</span>
+                <input class="visually-hidden-input" type="file" required data-required-when-visible accept=".json,.jsonl,.parquet,.zip" aria-label="选择评估集文件">
+              </label>
+            </div>
+
+            <div data-source-panel="huggingface" hidden style="margin-top:18px">
+              <div class="form-grid">
+                <div class="field span-two"><label class="required" for="hf-id">数据集 ID</label><input id="hf-id" data-required-when-visible placeholder="openai/humaneval"></div>
+                <div class="field"><label for="hf-revision">Revision</label><input id="hf-revision" placeholder="留空使用来源默认值"></div>
+                <div class="field"><label for="hf-subset">Config / subset</label><select id="hf-subset" disabled data-required-when-visible><option>humaneval · test 164</option></select></div>
+                <div class="field span-two"><label class="required" for="hf-resolved-commit">解析后的 Commit</label><input id="hf-resolved-commit" readonly data-resolved-commit placeholder="检查来源后生成"></div>
+              </div>
+              <div class="inline-actions" style="margin-top:14px"><button class="button" type="button" data-show-notice="#hf-inspection" data-enable="#hf-subset" data-require-value="#hf-id" data-fill="#hf-resolved-commit" data-fill-value="8f71c2a">检查来源</button><span id="hf-inspection" class="notice success" hidden>已解析 commit 8f71c2a，可选择 humaneval；包含 test 164 个用例。</span></div>
+            </div>
+
+            <div data-source-panel="modelscope" hidden style="margin-top:18px">
+              <div class="form-grid">
+                <div class="field span-two"><label class="required" for="ms-id">数据集 ID</label><input id="ms-id" data-required-when-visible placeholder="modelscope/humaneval"></div>
+                <div class="field"><label for="ms-revision">Revision</label><input id="ms-revision" placeholder="留空使用来源默认值"></div>
+                <div class="field"><label for="ms-subset">Config / subset</label><select id="ms-subset" disabled data-required-when-visible><option>humaneval · test 164</option></select></div>
+                <div class="field span-two"><label class="required" for="ms-resolved-commit">解析后的 Commit</label><input id="ms-resolved-commit" readonly data-resolved-commit placeholder="检查来源后生成"></div>
+              </div>
+              <div class="inline-actions" style="margin-top:14px"><button class="button" type="button" data-show-notice="#ms-inspection" data-enable="#ms-subset" data-require-value="#ms-id" data-fill="#ms-resolved-commit" data-fill-value="79a4b01">检查来源</button><span id="ms-inspection" class="notice success" hidden>已解析 commit 79a4b01，可选择 humaneval；包含 test 164 个用例。</span></div>
+            </div>
+            <div class="notice warning" data-source-validation hidden style="margin-top:14px">远程来源需要完成检查并保存解析后的 commit。</div>
+          </div>
+
+          <div class="footer-actions">
+            <a class="button" href="all-datasets.html">取消</a>
+            <button class="button primary" type="submit">开始引入</button>
+          </div>
+        </form>
+        <div id="import-notice" class="notice success" hidden style="margin-top:14px">引入任务已经创建，可在“引入任务列表”查看状态。</div>
+      </section>
+
+      <section id="import-tasks-panel" role="tabpanel" aria-labelledby="import-tasks-tab" data-tab-group="dataset-import" data-tab-panel="tasks" hidden>
+        <div class="toolbar" style="grid-template-columns:minmax(220px,1fr) 180px">
+          <input type="search" aria-label="搜索引入任务" placeholder="搜索评估集名称或版本">
+          <select aria-label="引入状态"><option>全部状态</option><optgroup label="引入状态"><option>等待处理</option><option>运行中</option><option>成功</option><option>失败</option><option>已取消</option></optgroup><optgroup label="评估方法"><option>待配置评估方法</option><option>正在校验评估方法</option><option>评估方法已配置</option><option>评估方法校验失败</option></optgroup></select>
+        </div>
+        <div class="table-wrap" tabindex="0" aria-label="引入任务列表">
+          <table>
+            <thead><tr><th>评估集</th><th>版本</th><th>来源</th><th>状态</th><th>创建时间</th><th>操作</th></tr></thead>
+            <tbody>
+              <tr><td><a class="table-title" href="dataset-detail.html">HumanEval</a></td><td>v2.2.0</td><td>Hugging Face</td><td><span class="status success">评估方法已配置</span></td><td>2026-09-17 14:32</td><td><div class="inline-actions"><a class="button small" href="dataset-detail.html">查看版本</a><details><summary class="text-link">日志</summary><div class="muted">全部 split 已经校验并保存，共 164 个用例。</div></details></div></td></tr>
+              <tr><td><span class="table-title">GeneralQA</span><span class="table-subtitle">正在转换 Parquet 分片</span></td><td>v4</td><td>用户上传</td><td><span class="status running">运行中</span></td><td>2026-09-17 14:18</td><td><div class="inline-actions"><button class="button small danger" type="button" data-task-action data-task-id="6a8e2401-3d5f-4b20-8a71-000000000001" data-task-name="GeneralQA v4" data-action-label="取消" data-action-type="cancel" data-show-notice="#import-action-panel">取消</button><details><summary class="text-link">日志</summary><div class="muted">已校验 6,240 / 8,200 个用例。</div></details></div></td></tr>
+              <tr><td><span class="table-title">ToolBench</span><details class="panel" style="margin-top:8px"><summary>查看错误与日志</summary><div class="panel-content muted">第 4 个分片的 schema 与其他分片不一致：字段 tools 类型不同。</div></details></td><td>2026.09</td><td>用户上传</td><td><span class="status failed">失败</span></td><td>2026-09-17 13:41</td><td><button class="button small" type="button" data-task-action data-task-id="6a8e2401-3d5f-4b20-8a71-000000000002" data-task-name="ToolBench 2026.09" data-action-label="重试" data-action-type="retry" data-show-notice="#import-action-panel">重试</button></td></tr>
+              <tr><td><a class="table-title" href="dataset-detail.html">C-Eval</a></td><td>v1.2</td><td>ModelScope</td><td><span class="status pending">待配置评估方法</span></td><td>2026-09-17 11:05</td><td><div class="inline-actions"><a class="button small" href="dataset-detail.html">配置方法</a><details><summary class="text-link">日志</summary><div class="muted">全部 split 已经校验并保存，共 14,120 个用例。</div></details></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="footer-actions"><button class="button" type="button">加载更多</button></div>
+        <form id="import-action-panel" class="section card card-body" data-demo-form data-task-action-panel data-notice="#import-action-notice" hidden>
+          <input type="hidden" name="import_id" data-action-task-id-input>
+          <input type="hidden" name="action" data-action-type-input>
+          <div class="section-head"><div><h2><span data-action-label></span>引入任务</h2><p><strong data-action-task-name></strong> · <span data-action-task-id></span></p></div><div class="inline-actions"><button class="button" type="button" data-dismiss-notice="#import-action-panel">返回</button><button class="button primary" type="submit" data-action-submit>确认操作</button></div></div>
+        </form>
+        <div id="import-action-notice" class="notice success" hidden>操作请求已经提交。</div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

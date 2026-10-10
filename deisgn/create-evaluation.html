@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>发起评估</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M9 9h14v3H9zm0 6h9v3H9zm0 6h14v3H9z' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar" aria-label="主导航">
+      <a class="brand" href="index.html"><span class="brand-mark">OE</span><span>OpenEval</span></a>
+      <nav>
+        <a class="nav-home" href="index.html">首页</a>
+        <div class="nav-group"><p class="nav-label">评估集</p><a class="nav-link" href="all-datasets.html">全部评估集</a><a class="nav-link" href="dataset-import.html">引入评估集</a></div>
+        <div class="nav-group"><p class="nav-label">榜单</p><a class="nav-link" href="all-leaderboards.html">全部榜单</a><a class="nav-link" href="create-leaderboard.html">创建榜单</a></div>
+        <div class="nav-group"><p class="nav-label">模型评估</p><a class="nav-link" href="evaluation-tasks.html">评估任务</a><a class="nav-link" href="create-evaluation.html" aria-current="page">发起评估</a></div>
+      </nav>
+    </aside>
+
+    <main class="content">
+      <header class="page-head"><div><h1>发起评估</h1><p>填写 OpenAI Chat Completions endpoint，并选择一个或多个评估集版本。</p></div></header>
+
+      <form class="card" data-demo-form data-evaluation-form data-require-selection="#selected-evaluation-datasets" data-notice="#evaluation-notice">
+        <div class="form-section">
+          <h2>任务与模型</h2><p>模型 ID 同时用于请求参数、任务展示和榜单身份。</p>
+          <div class="form-grid">
+            <div class="field"><label class="required" for="task-name">任务名称</label><input id="task-name" required placeholder="例如：Qwen3 代码能力评估"></div>
+            <div class="field"><label class="required" for="model-id">模型 ID</label><input id="model-id" required data-model-id placeholder="例如：qwen3-235b-a22b"></div>
+            <div class="field span-two"><label class="required" for="base-url">Base URL</label><input id="base-url" type="url" required data-base-url placeholder="https://api.example.com/v1"><span class="field-hint">填写 http 或 https 的 /v1 根地址，不包含用户名、密码、查询参数或 fragment；保存后完整地址公开显示。</span></div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="section-head"><div><h2>鉴权 Header</h2><p>可以留空。Header 值只写入 Kubernetes Secret，页面不会再次返回。</p></div><button class="button small" type="button" data-add-header="#header-list">添加 Header</button></div>
+          <div id="header-list" class="header-list" data-next-header="2">
+            <div class="header-row" role="group" aria-label="鉴权 Header 1">
+              <input aria-label="Header 1 名称" placeholder="Authorization">
+              <input id="header-value-1" aria-label="Header 1 值" type="password" placeholder="Bearer ...">
+              <div class="inline-actions"><button class="button small" type="button" data-reveal="#header-value-1">显示</button><button class="button small" type="button" data-remove-row>移除</button></div>
+            </div>
+          </div>
+          <div class="inline-actions" style="margin-top:14px"><button class="button" type="button" data-test-connection data-show-notice="#connection-notice">测试连接</button><span id="connection-notice" class="notice success" hidden>模型信息、地址和 Header 已通过页面校验；接口会发送一次最小推理请求。</span></div>
+        </div>
+
+        <div class="form-section">
+          <details class="panel">
+            <summary>公共模型生成参数</summary>
+            <div class="panel-content form-grid">
+              <div class="field"><label for="temperature">Temperature</label><input id="temperature" type="number" value="0" min="0" step="0.1"></div>
+              <div class="field"><label for="max-tokens">Max tokens</label><input id="max-tokens" type="number" placeholder="继承评估方法默认值"></div>
+              <div class="field"><label for="top-p">Top p</label><input id="top-p" type="number" min="0" max="1" step="0.05" placeholder="继承评估方法默认值"></div>
+              <div class="field"><label for="seed">Seed</label><input id="seed" type="number" placeholder="留空"></div>
+              <div class="field"><label for="request-timeout">请求超时</label><input id="request-timeout" type="number" placeholder="继承评估方法默认值"></div>
+              <div class="field"><label for="batch-size">评估批量大小</label><input id="batch-size" type="number" value="8" min="1"></div>
+              <div class="field"><label for="reasoning-effort">Reasoning effort</label><select id="reasoning-effort"><option value="">留空</option><option>low</option><option>medium</option><option>high</option></select></div>
+              <div class="field"><label for="extra-body">Extra body</label><textarea id="extra-body" data-json-object placeholder="可选 JSON 对象"></textarea></div>
+              <div class="notice span-two">固定 <code>repeats=1</code> 并评估全部用例；每个请求最多执行五次。</div>
+            </div>
+          </details>
+        </div>
+
+        <div class="form-section">
+          <div class="section-head"><div><h2>评估集版本</h2><p>每个版本创建一个独立 Kubernetes Job。</p></div><button class="button small" type="button" data-add-dataset data-show-notice="#evaluation-dataset-picker">添加评估集</button></div>
+          <div id="selected-evaluation-datasets">
+          <div class="selected-group" data-selected-item data-dataset-id="humaneval">
+            <div class="selected-row">
+              <div><strong>HumanEval</strong><small>代码生成 · EvalScope</small></div>
+              <select name="dataset_version_ids" required aria-label="HumanEval 版本" data-evaluation-version><option value="11111111-1111-4111-8111-111111111220" data-version-label="v2.2.0" data-description="代码生成 · 164 个用例 · EvalScope" data-method="Pass@1" data-override-kind="evalscope" data-override-fields="temperature,max_tokens,top_p,seed,request_timeout,eval_batch_size,reasoning_effort,few_shot,system_prompt,prompt,extra_body,adapter_extra" data-default-max-tokens="1024">v2.2.0 · 164 个用例</option></select>
+              <span class="status success">Pass@1</span>
+              <button class="button small" type="button" data-remove-row data-remove-target=".selected-group">移除</button>
+            </div>
+            <details class="panel" style="margin-top:8px">
+              <summary>HumanEval v2.2.0 专属覆盖值</summary>
+              <div class="panel-content" data-evaluation-overrides></div>
+            </details>
+          </div>
+
+          <div class="selected-group" data-selected-item data-dataset-id="mbpp" style="margin-top:14px">
+            <div class="selected-row">
+              <div><strong>MBPP</strong><small>代码生成 · EvalScope</small></div>
+              <select name="dataset_version_ids" required aria-label="MBPP 版本" data-evaluation-version><option value="22222222-2222-4222-8222-222222222120" data-version-label="v1.2.0" data-description="代码生成 · 974 个用例 · EvalScope" data-method="Pass@1" data-override-kind="evalscope" data-override-fields="temperature,max_tokens,top_p,seed,request_timeout,eval_batch_size,reasoning_effort,few_shot,system_prompt,prompt,extra_body,adapter_extra" data-default-max-tokens="1024">v1.2.0 · 974 个用例</option><option value="22222222-2222-4222-8222-222222222110" data-version-label="v1.1.0" data-description="代码生成 · 930 个用例 · EvalScope" data-method="Pass@1" data-override-kind="evalscope" data-override-fields="temperature,max_tokens,top_p,seed,request_timeout,eval_batch_size,reasoning_effort,few_shot,system_prompt,prompt,extra_body,adapter_extra" data-default-max-tokens="768">v1.1.0 · 930 个用例</option></select>
+              <span class="status success">Pass@1</span>
+              <button class="button small" type="button" data-remove-row data-remove-target=".selected-group">移除</button>
+            </div>
+            <details class="panel" style="margin-top:8px"><summary>MBPP v1.2.0 专属覆盖值</summary><div class="panel-content" data-evaluation-overrides></div></details>
+          </div>
+          </div>
+          <div class="notice warning" data-selection-error hidden style="margin-top:14px">请至少选择一个评估集版本。</div>
+
+          <section id="evaluation-dataset-picker" class="panel-content card" style="margin-top:14px" hidden>
+            <div class="section-head"><div><h3 class="section-title">添加评估集版本</h3><p>只显示已经配置评估方法的版本。</p></div><input type="search" aria-label="搜索可评估版本" placeholder="搜索评估集名称或 Tag" style="width:240px"></div>
+            <div class="grid two">
+              <label class="choice card card-body"><input type="checkbox" checked disabled data-evaluation-dataset-option data-dataset-id="humaneval" data-dataset-name="HumanEval" data-description="代码生成 · EvalScope" data-method="Pass@1" data-versions='[{"id":"11111111-1111-4111-8111-111111111220","label":"v2.2.0","case_count":164,"override_kind":"evalscope","override_fields":"temperature,max_tokens,top_p,seed,request_timeout,eval_batch_size,reasoning_effort,few_shot,system_prompt,prompt,extra_body,adapter_extra","default_max_tokens":1024}]'> <span><strong>HumanEval v2.2.0</strong><br><span class="muted">164 个用例 · EvalScope</span></span></label>
+              <label class="choice card card-body"><input type="checkbox" checked disabled data-evaluation-dataset-option data-dataset-id="mbpp" data-dataset-name="MBPP" data-description="代码生成 · EvalScope" data-method="Pass@1" data-versions='[{"id":"22222222-2222-4222-8222-222222222120","label":"v1.2.0","case_count":974,"override_kind":"evalscope","override_fields":"temperature,max_tokens,top_p,seed,request_timeout,eval_batch_size,reasoning_effort,few_shot,system_prompt,prompt,extra_body,adapter_extra","default_max_tokens":1024},{"id":"22222222-2222-4222-8222-222222222110","label":"v1.1.0","case_count":930,"override_kind":"evalscope","override_fields":"temperature,max_tokens,top_p,seed,request_timeout,eval_batch_size,reasoning_effort,few_shot,system_prompt,prompt,extra_body,adapter_extra","default_max_tokens":768}]'> <span><strong>MBPP</strong><br><span class="muted">2 个可用版本 · EvalScope</span></span></label>
+              <label class="choice card card-body"><input type="checkbox" data-evaluation-dataset-option data-dataset-id="generalqa" data-dataset-name="GeneralQA" data-description="问答 · 文本相似度" data-method="得分" data-override-kind="text-similarity" data-versions='[{"id":"44444444-4444-4444-8444-444444444403","label":"v3","case_count":820,"override_kind":"text-similarity","override_fields":"temperature,max_tokens,top_p,seed,request_timeout,eval_batch_size,reasoning_effort,system_prompt,prompt,extra_body","default_max_tokens":512}]'> <span><strong>GeneralQA v3</strong><br><span class="muted">820 个用例 · 文本相似度</span></span></label>
+              <label class="choice card card-body"><input type="checkbox" data-evaluation-dataset-option data-dataset-id="livecodebench" data-dataset-name="LiveCodeBench" data-description="代码生成 · EvalScope" data-method="得分" data-versions='[{"id":"33333333-3333-4333-8333-333333332608","label":"2026.08","case_count":411,"override_kind":"evalscope","override_fields":"temperature,max_tokens,top_p,seed,request_timeout,eval_batch_size,reasoning_effort,few_shot,system_prompt,prompt,extra_body,adapter_extra","default_max_tokens":2048}]'> <span><strong>LiveCodeBench 2026.08</strong><br><span class="muted">411 个用例 · EvalScope</span></span></label>
+            </div>
+            <div class="notice warning" data-picker-error hidden style="margin-top:14px">请选择至少一个评估集版本。</div>
+            <div class="footer-actions"><button class="button small" type="button">加载更多</button><button class="button primary small" type="button" data-add-evaluation-datasets="#evaluation-dataset-picker">加入已选列表</button></div>
+          </section>
+        </div>
+
+        <template id="evaluation-overrides-evalscope-template">
+          <div class="form-grid">
+            <div class="field" data-override-field="temperature"><label>Temperature<input name="temperature" type="number" min="0" step="0.1" placeholder="使用公共值"></label></div>
+            <div class="field" data-override-field="max_tokens"><label>Max tokens<input name="max_tokens" type="number" min="1" placeholder="使用公共值"></label></div>
+            <div class="field" data-override-field="top_p"><label>Top p<input name="top_p" type="number" min="0" max="1" step="0.05" placeholder="使用公共值"></label></div>
+            <div class="field" data-override-field="seed"><label>Seed<input name="seed" type="number" placeholder="使用公共值"></label></div>
+            <div class="field" data-override-field="request_timeout"><label>请求超时<input name="request_timeout" type="number" min="1" placeholder="使用公共值"></label></div>
+            <div class="field" data-override-field="eval_batch_size"><label>评估批量大小<input name="eval_batch_size" type="number" min="1" placeholder="使用公共值"></label></div>
+            <div class="field" data-override-field="reasoning_effort"><label>Reasoning effort<select name="reasoning_effort"><option value="">使用公共值</option><option>low</option><option>medium</option><option>high</option></select></label></div>
+            <div class="field" data-override-field="few_shot"><label>Few-shot 数量<input name="few_shot" type="number" min="0" placeholder="使用方法默认值"></label></div>
+            <div class="field span-two" data-override-field="system_prompt"><label>System prompt<input name="system_prompt" placeholder="使用方法默认值"></label></div>
+            <div class="field span-two" data-override-field="prompt"><label>Prompt<textarea name="prompt" placeholder="使用方法默认值"></textarea></label></div>
+            <div class="field" data-override-field="extra_body"><label>Extra body<textarea name="extra_body" data-json-object placeholder="可选 JSON 对象"></textarea></label></div>
+            <div class="field" data-override-field="adapter_extra"><label>Adapter 扩展参数<textarea name="adapter_extra" data-json-object placeholder="可选 JSON 对象"></textarea></label></div>
+          </div>
+        </template>
+
+        <template id="evaluation-overrides-text-similarity-template">
+          <div class="form-grid">
+            <div class="field" data-override-field="temperature"><label>Temperature<input name="temperature" type="number" min="0" step="0.1" placeholder="使用公共值"></label></div>
+            <div class="field" data-override-field="max_tokens"><label>Max tokens<input name="max_tokens" type="number" min="1" placeholder="使用公共值"></label></div>
+            <div class="field" data-override-field="top_p"><label>Top p<input name="top_p" type="number" min="0" max="1" step="0.05" placeholder="使用公共值"></label></div>
+            <div class="field" data-override-field="seed"><label>Seed<input name="seed" type="number" placeholder="使用公共值"></label></div>
+            <div class="field" data-override-field="request_timeout"><label>请求超时<input name="request_timeout" type="number" min="1" placeholder="使用公共值"></label></div>
+            <div class="field" data-override-field="eval_batch_size"><label>评估批量大小<input name="eval_batch_size" type="number" min="1" placeholder="使用公共值"></label></div>
+            <div class="field" data-override-field="reasoning_effort"><label>Reasoning effort<select name="reasoning_effort"><option value="">使用公共值</option><option>low</option><option>medium</option><option>high</option></select></label></div>
+            <div class="field span-two" data-override-field="system_prompt"><label>System prompt<input name="system_prompt" placeholder="使用方法默认值"></label></div>
+            <div class="field span-two" data-override-field="prompt"><label>Prompt<textarea name="prompt" placeholder="使用方法默认值"></textarea></label></div>
+            <div class="field span-two" data-override-field="extra_body"><label>Extra body<textarea name="extra_body" data-json-object placeholder="可选 JSON 对象"></textarea></label></div>
+          </div>
+        </template>
+
+        <div class="form-section notice">同一个 <code>model_id</code> 与评估集版本存在活动任务时，创建请求会返回冲突任务信息。</div>
+        <div class="footer-actions"><a class="button" href="evaluation-tasks.html">取消</a><button class="button primary" type="submit">发起评估</button></div>
+      </form>
+      <div id="evaluation-notice" class="notice success" hidden style="margin-top:14px">创建请求已经通过页面校验；接口返回成功后进入评估任务详情。</div>
+    </main>
+  </div>
+</body>
+</html>

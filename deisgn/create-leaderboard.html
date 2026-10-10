@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>创建榜单</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M9 9h14v3H9zm0 6h9v3H9zm0 6h14v3H9z' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar" aria-label="主导航">
+      <a class="brand" href="index.html"><span class="brand-mark">OE</span><span>OpenEval</span></a>
+      <nav>
+        <a class="nav-home" href="index.html">首页</a>
+        <div class="nav-group"><p class="nav-label">评估集</p><a class="nav-link" href="all-datasets.html">全部评估集</a><a class="nav-link" href="dataset-import.html">引入评估集</a></div>
+        <div class="nav-group"><p class="nav-label">榜单</p><a class="nav-link" href="all-leaderboards.html">全部榜单</a><a class="nav-link" href="create-leaderboard.html" aria-current="page">创建榜单</a></div>
+        <div class="nav-group"><p class="nav-label">模型评估</p><a class="nav-link" href="evaluation-tasks.html">评估任务</a><a class="nav-link" href="create-evaluation.html">发起评估</a></div>
+      </nav>
+    </aside>
+
+    <main class="content">
+      <header class="page-head"><div><h1>创建榜单</h1><p>选择一个或多个已经配置评估方法的评估集版本。</p></div></header>
+
+      <form class="grid two" data-demo-form data-require-selection="#leaderboard-selected" data-keep-one-selection="true" data-notice="#create-notice">
+        <div class="card">
+          <div class="form-section">
+            <h2>基本信息</h2><p>榜单名称全局唯一，创建后仍可编辑。</p>
+            <div class="form-grid">
+              <div class="field span-two"><label class="required" for="leaderboard-name">榜单名称</label><input id="leaderboard-name" required placeholder="例如：代码能力综合榜"></div>
+              <div class="field span-two"><label class="required" for="leaderboard-description">简介</label><textarea id="leaderboard-description" required placeholder="说明榜单关注的模型能力"></textarea></div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <h2>已选择评估集</h2><p>已选择 <span data-selection-count>2</span> 个评估集版本；同一个评估集只能选择一个版本。</p>
+            <div id="leaderboard-selected">
+            <div class="selected-row" data-selected-item data-dataset-id="humaneval">
+              <div><strong>HumanEval</strong><small>代码生成 · 164 个用例</small></div>
+              <select name="dataset_version_ids" required aria-label="HumanEval 版本" data-leaderboard-version><option value="11111111-1111-4111-8111-111111111220" data-description="代码生成 · 164 个用例" data-method="EvalScope · Pass@1">v2.2.0 · 164 个用例</option><option value="11111111-1111-4111-8111-111111111200" data-description="代码生成 · 158 个用例" data-method="EvalScope · Pass@1">v2.0.0 · 158 个用例</option></select>
+              <span class="status success">EvalScope · Pass@1</span>
+              <button class="button small" type="button" data-remove-row data-remove-target=".selected-row">移除</button>
+            </div>
+            <div class="selected-row" data-selected-item data-dataset-id="mbpp">
+              <div><strong>MBPP</strong><small>代码生成 · 974 个用例</small></div>
+              <select name="dataset_version_ids" required aria-label="MBPP 版本" data-leaderboard-version><option value="22222222-2222-4222-8222-222222222120" data-description="代码生成 · 974 个用例" data-method="EvalScope · Pass@1">v1.2.0 · 974 个用例</option><option value="22222222-2222-4222-8222-222222222110" data-description="代码生成 · 930 个用例" data-method="EvalScope · Pass@1">v1.1.0 · 930 个用例</option><option value="22222222-2222-4222-8222-222222222100" data-description="代码生成 · 900 个用例" data-method="EvalScope · Pass@1">v1.0.0 · 900 个用例</option></select>
+              <span class="status success">EvalScope · Pass@1</span>
+              <button class="button small" type="button" data-remove-row data-remove-target=".selected-row">移除</button>
+            </div>
+            </div>
+            <div class="notice warning" data-selection-error hidden style="margin-top:14px">榜单至少需要一个评估集版本。</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><div><h2>选择评估集</h2><p>勾选后加入已选择区域，再选择对应版本。</p></div></div>
+          <div class="form-section">
+            <div class="field"><label for="dataset-search">搜索</label><input id="dataset-search" type="search" placeholder="搜索评估集名称或 Tag"></div>
+          </div>
+          <div class="form-section">
+            <label class="choice"><input type="checkbox" checked data-leaderboard-candidate data-dataset-id="humaneval" data-dataset-name="HumanEval" data-description="代码生成" data-method="EvalScope · Pass@1" data-versions='[{"id":"11111111-1111-4111-8111-111111111220","label":"v2.2.0","case_count":164},{"id":"11111111-1111-4111-8111-111111111200","label":"v2.0.0","case_count":158}]'> <span><strong>HumanEval</strong><br><span class="muted">2 个可用版本 · 代码生成</span></span></label>
+          </div>
+          <div class="form-section">
+            <label class="choice"><input type="checkbox" checked data-leaderboard-candidate data-dataset-id="mbpp" data-dataset-name="MBPP" data-description="代码生成" data-method="EvalScope · Pass@1" data-versions='[{"id":"22222222-2222-4222-8222-222222222120","label":"v1.2.0","case_count":974},{"id":"22222222-2222-4222-8222-222222222110","label":"v1.1.0","case_count":930},{"id":"22222222-2222-4222-8222-222222222100","label":"v1.0.0","case_count":900}]'> <span><strong>MBPP</strong><br><span class="muted">3 个可用版本 · 代码生成</span></span></label>
+          </div>
+          <div class="form-section">
+            <label class="choice"><input type="checkbox" data-leaderboard-candidate data-dataset-id="livecodebench" data-dataset-name="LiveCodeBench" data-description="在线题目" data-method="EvalScope · 得分" data-versions='[{"id":"33333333-3333-4333-8333-333333332608","label":"2026.08","case_count":411},{"id":"33333333-3333-4333-8333-333333332606","label":"2026.06","case_count":398}]'> <span><strong>LiveCodeBench</strong><br><span class="muted">2 个可用版本 · 代码生成</span></span></label>
+          </div>
+          <div class="form-section">
+            <label class="choice"><input type="checkbox" data-leaderboard-candidate data-dataset-id="generalqa" data-dataset-name="GeneralQA" data-description="问答" data-method="文本相似度 · 得分" data-versions='[{"id":"44444444-4444-4444-8444-444444444403","label":"v3","case_count":820},{"id":"44444444-4444-4444-8444-444444444402","label":"v2","case_count":760},{"id":"44444444-4444-4444-8444-444444444401","label":"v1","case_count":700}]'> <span><strong>GeneralQA</strong><br><span class="muted">3 个可用版本 · 问答</span></span></label>
+          </div>
+          <div class="footer-actions"><button class="button" type="button">加载更多</button></div>
+        </div>
+
+        <div class="card span-two" style="grid-column:1/-1">
+          <div class="footer-actions">
+            <a class="button" href="all-leaderboards.html">取消</a>
+            <button class="button primary" type="submit">创建榜单</button>
+          </div>
+        </div>
+      </form>
+      <div id="create-notice" class="notice success" hidden style="margin-top:14px">榜单已经创建，符合条件的成功结果会自动进入排位。</div>
+    </main>
+  </div>
+</body>
+</html>

@@ -9,6 +9,9 @@ import LeaderboardDetailView from "./views/LeaderboardDetailView.vue";
 import LeaderboardFormView from "./views/LeaderboardFormView.vue";
 import LeaderboardListView from "./views/LeaderboardListView.vue";
 import ManagementView from "./views/ManagementView.vue";
+import ScoreTaskDetailView from "./views/ScoreTaskDetailView.vue";
+import ScoreTaskFormView from "./views/ScoreTaskFormView.vue";
+import ScoreTaskListView from "./views/ScoreTaskListView.vue";
 
 export const router = createRouter({
   history: createWebHistory(),
@@ -25,5 +28,9 @@ export const router = createRouter({
     { path: "/evaluations", name: "evaluations", component: EvaluationListView },
     { path: "/evaluations/create", name: "evaluation-create", component: EvaluationCreateView },
     { path: "/evaluations/:taskId", name: "evaluation-detail", component: EvaluationDetailView, props: true },
+    { path: "/score-tasks", name: "score-tasks", component: ScoreTaskListView },
+    { path: "/score-tasks/create", name: "score-task-create", component: ScoreTaskFormView },
+    { path: "/score-tasks/:taskId", name: "score-task-detail", component: ScoreTaskDetailView, props: true },
+    { path: "/score-tasks/:taskId/edit", name: "score-task-edit", component: ScoreTaskFormView, props: true },
   ],
 });

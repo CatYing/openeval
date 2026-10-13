@@ -44,6 +44,8 @@ export interface DatasetScore {
   score: number | null;
   run_id: string | null;
   task_id: string | null;
+  source: "evaluation" | "manual" | null;
+  score_task_id: string | null;
   completed_at: string | null;
 }
 

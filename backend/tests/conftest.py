@@ -15,7 +15,16 @@ from app.evaluation_service import attempt_storage_prefix
 from app.import_service import hash_token, job_name_for_import
 from app.local_setup import ensure_bucket, ensure_database
 from app.main import create_app
-from app.models import BenchmarkSetting, Dataset, DatasetImport, EvaluationAttempt, EvaluationRun, EvaluationTask
+from app.models import (
+    BenchmarkSetting,
+    Dataset,
+    DatasetImport,
+    EvaluationAttempt,
+    EvaluationRun,
+    EvaluationTask,
+    ScoreEntry,
+    ScoreTask,
+)
 from app.secrets_store import (
     JUDGE_SECRET_LABEL,
     SANDBOX_SECRET_LABEL,
@@ -25,9 +34,9 @@ from app.secrets_store import (
 from app.settings import BACKEND_DIR, Settings
 
 TRUNCATE_ALL = (
-    "TRUNCATE leaderboard_datasets, leaderboards, evaluation_sample_results, evaluation_attempt_logs, "
-    "evaluation_attempts, evaluation_runs, evaluation_tasks, dataset_import_logs, dataset_imports, datasets, "
-    "benchmark_settings, judge_profiles, sandbox_profiles"
+    "TRUNCATE leaderboard_datasets, leaderboards, score_entries, score_tasks, evaluation_sample_results, "
+    "evaluation_attempt_logs, evaluation_attempts, evaluation_runs, evaluation_tasks, dataset_import_logs, "
+    "dataset_imports, datasets, benchmark_settings, judge_profiles, sandbox_profiles"
 )
 ENABLED_BENCHMARKS = ("aime26", "hmmt26", "ifbench", "ifeval", "gpqa_diamond")
 
@@ -220,6 +229,46 @@ def make_attempt(session: Session, run: EvaluationRun, token: str = "token-1", *
     run.current_attempt_id = attempt_id
     session.commit()
     return attempt
+
+
+def make_score_task(session: Session, model_id: str = "test-model", **overrides) -> ScoreTask:
+    values = {
+        "id": uuid.uuid4(),
+        "name": f"成绩任务 {uuid.uuid4().hex[:6]}",
+        "model_id": model_id,
+        "average_score": None,
+        "created_at": datetime.now(UTC),
+    }
+    values.update(overrides)
+    task = ScoreTask(**values)
+    session.add(task)
+    session.commit()
+    return task
+
+
+def make_score_entry(
+    session: Session,
+    task: ScoreTask,
+    dataset: Dataset,
+    score: float = 80.0,
+    source_url: str = "https://example.com/report",
+    **overrides,
+) -> ScoreEntry:
+    now = datetime.now(UTC)
+    values = {
+        "id": uuid.uuid4(),
+        "task_id": task.id,
+        "dataset_id": dataset.id,
+        "score": score,
+        "source_url": source_url,
+        "created_at": now,
+        "updated_at": now,
+    }
+    values.update(overrides)
+    entry = ScoreEntry(**values)
+    session.add(entry)
+    session.commit()
+    return entry
 
 
 def delete_task_secrets(application: FastAPI) -> None:

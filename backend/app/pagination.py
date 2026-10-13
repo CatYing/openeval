@@ -31,3 +31,11 @@ def decode_dataset_cursor(cursor: str) -> tuple[bool, datetime, uuid.UUID]:
         return bool(payload["e"]), datetime.fromisoformat(payload["t"]), uuid.UUID(payload["id"])
     except (ValueError, KeyError, TypeError) as exc:
         raise ApiError(400, "invalid_cursor", "cursor 无法解析") from exc
+
+
+def decode_offset(cursor: str | None) -> int:
+    if cursor is None:
+        return 0
+    if not cursor.isdigit():
+        raise ApiError(400, "invalid_cursor", "cursor 无法解析")
+    return int(cursor)

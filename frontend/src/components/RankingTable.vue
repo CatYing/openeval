@@ -51,7 +51,15 @@ function latestScore(item: RankingItem): DatasetScore | null {
           </td>
           <td v-for="score in item.dataset_scores" :key="score.dataset_id">
             <RouterLink
-              v-if="score.score !== null && score.task_id"
+              v-if="score.score !== null && score.source === 'manual' && score.score_task_id"
+              class="text-link"
+              :to="`/score-tasks/${score.score_task_id}`"
+              :aria-label="`查看 ${item.model_id} 的成绩任务`"
+            >
+              {{ formatScore(score.score) }}<span class="score-tag">录入</span>
+            </RouterLink>
+            <RouterLink
+              v-else-if="score.score !== null && score.task_id"
               class="text-link"
               :to="`/evaluations/${score.task_id}`"
               :aria-label="`查看 ${item.model_id} 的得分来源`"
@@ -65,7 +73,18 @@ function latestScore(item: RankingItem): DatasetScore | null {
             <span v-else class="empty-score">—</span>
           </td>
           <td>
-            <RouterLink v-if="latestScore(item)?.task_id" class="text-link" :to="`/evaluations/${latestScore(item)!.task_id}`">
+            <RouterLink
+              v-if="latestScore(item)?.source === 'manual' && latestScore(item)?.score_task_id"
+              class="text-link"
+              :to="`/score-tasks/${latestScore(item)!.score_task_id}`"
+            >
+              {{ formatRelativeTime(item.latest_result_at) }}
+            </RouterLink>
+            <RouterLink
+              v-else-if="latestScore(item)?.task_id"
+              class="text-link"
+              :to="`/evaluations/${latestScore(item)!.task_id}`"
+            >
               {{ formatRelativeTime(item.latest_result_at) }}
             </RouterLink>
             <span v-else class="muted">{{ formatRelativeTime(item.latest_result_at) }}</span>
@@ -75,3 +94,16 @@ function latestScore(item: RankingItem): DatasetScore | null {
     </table>
   </div>
 </template>
+
+<style scoped>
+.score-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+}
+</style>

@@ -23,8 +23,24 @@ function item(overrides: Partial<RankingItem>): RankingItem {
     required_result_count: 2,
     complete: true,
     dataset_scores: [
-      { dataset_id: "d1", score: 90, run_id: "r1", task_id: "t1", completed_at: "2026-09-20T01:00:00Z" },
-      { dataset_id: "d2", score: 85, run_id: "r2", task_id: "t2", completed_at: "2026-09-20T02:00:00Z" },
+      {
+        dataset_id: "d1",
+        score: 90,
+        run_id: "r1",
+        task_id: "t1",
+        source: "evaluation",
+        score_task_id: null,
+        completed_at: "2026-09-20T01:00:00Z",
+      },
+      {
+        dataset_id: "d2",
+        score: 85,
+        run_id: "r2",
+        task_id: "t2",
+        source: "evaluation",
+        score_task_id: null,
+        completed_at: "2026-09-20T02:00:00Z",
+      },
     ],
     latest_result_at: "2026-09-20T02:00:00Z",
     ...overrides,
@@ -73,8 +89,24 @@ describe("RankingTable", () => {
             result_count: 1,
             complete: false,
             dataset_scores: [
-              { dataset_id: "d1", score: 70, run_id: "r9", task_id: "t9", completed_at: "2026-09-19T00:00:00Z" },
-              { dataset_id: "d2", score: null, run_id: null, task_id: null, completed_at: null },
+              {
+                dataset_id: "d1",
+                score: 70,
+                run_id: "r9",
+                task_id: "t9",
+                source: "evaluation",
+                score_task_id: null,
+                completed_at: "2026-09-19T00:00:00Z",
+              },
+              {
+                dataset_id: "d2",
+                score: null,
+                run_id: null,
+                task_id: null,
+                source: null,
+                score_task_id: null,
+                completed_at: null,
+              },
             ],
             latest_result_at: "2026-09-19T00:00:00Z",
           }),
@@ -102,6 +134,48 @@ describe("RankingTable", () => {
   it("shows an empty message without items", () => {
     const wrapper = mount(RankingTable, { global: { plugins: [router] }, props: { columns, items: [] } });
     expect(wrapper.text()).toContain("还没有模型在这些评估集上产生成功结果");
+  });
+
+  it("renders manual entries with the score task link", () => {
+    const wrapper = mount(RankingTable, {
+      global: { plugins: [router] },
+      props: {
+        columns,
+        items: [
+          item({
+            dataset_scores: [
+              {
+                dataset_id: "d1",
+                score: 90,
+                run_id: null,
+                task_id: null,
+                source: "manual",
+                score_task_id: "st1",
+                completed_at: "2026-09-20T03:00:00Z",
+              },
+              {
+                dataset_id: "d2",
+                score: 85,
+                run_id: "r2",
+                task_id: "t2",
+                source: "evaluation",
+                score_task_id: null,
+                completed_at: "2026-09-20T02:00:00Z",
+              },
+            ],
+            latest_result_at: "2026-09-20T03:00:00Z",
+          }),
+        ],
+      },
+    });
+    const row = wrapper.findAll("tbody tr")[0]!;
+    const cells = row.findAll("td");
+    const manualLink = cells[2]!.find("a.text-link");
+    expect(manualLink!.attributes("href")).toBe("/score-tasks/st1");
+    expect(manualLink!.text()).toContain("录入");
+    expect(cells[3]!.find("a")!.attributes("href")).toBe("/evaluations/t2");
+    // 最近结果列同样链接到成绩任务
+    expect(cells[5]!.find("a")!.attributes("href")).toBe("/score-tasks/st1");
   });
 });
 

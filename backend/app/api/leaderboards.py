@@ -13,6 +13,7 @@ from app.leaderboard_schemas import (
     RankingsResponse,
 )
 from app.models import utcnow
+from app.pagination import decode_offset
 
 router = APIRouter(tags=["leaderboards"])
 
@@ -26,7 +27,7 @@ def list_leaderboards(
     session: Session = Depends(get_session),
 ) -> LeaderboardPage:
     items = leaderboard_service.list_leaderboards(session, query, sort)
-    offset = leaderboard_service.decode_offset(cursor)
+    offset = decode_offset(cursor)
     page = items[offset : offset + limit]
     has_more = offset + limit < len(items)
     return LeaderboardPage(
@@ -76,7 +77,7 @@ def get_rankings(
     if query:
         needle = query.strip().casefold()
         items = [item for item in items if needle in item.model_id.casefold()]
-    offset = leaderboard_service.decode_offset(cursor)
+    offset = decode_offset(cursor)
     page = items[offset : offset + limit]
     has_more = offset + limit < len(items)
     return RankingsResponse(

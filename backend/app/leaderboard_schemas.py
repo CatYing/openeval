@@ -59,6 +59,8 @@ class DatasetScore(BaseModel):
     score: float | None
     run_id: uuid.UUID | None
     task_id: uuid.UUID | None
+    source: str | None = None
+    score_task_id: uuid.UUID | None = None
     completed_at: datetime | None
 
 

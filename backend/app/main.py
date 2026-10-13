@@ -13,6 +13,7 @@ from app.api import internal as internal_api
 from app.api import internal_evaluations as internal_evaluations_api
 from app.api import leaderboards as leaderboards_api
 from app.api import management as management_api
+from app.api import score_tasks as score_tasks_api
 from app.catalog import BenchmarkCatalog
 from app.database import create_engine_from_settings, create_session_factory
 from app.errors import register_exception_handlers
@@ -55,6 +56,7 @@ def create_app(settings: Settings | None = None, start_watcher: bool = True) -> 
     app.include_router(dataset_imports_api.router, prefix="/api/v1")
     app.include_router(evaluations_api.router, prefix="/api/v1")
     app.include_router(leaderboards_api.router, prefix="/api/v1")
+    app.include_router(score_tasks_api.router, prefix="/api/v1")
     app.include_router(internal_api.router, prefix="/internal/v1")
     app.include_router(internal_evaluations_api.router, prefix="/internal/v1")
 

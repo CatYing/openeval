@@ -23,6 +23,11 @@ import { RouterLink, RouterView } from "vue-router";
           <RouterLink class="nav-link" to="/evaluations">评估任务</RouterLink>
           <RouterLink class="nav-link" to="/evaluations/create">发起评估</RouterLink>
         </div>
+        <div class="nav-group">
+          <p class="nav-label">成绩管理</p>
+          <RouterLink class="nav-link" to="/score-tasks">成绩任务</RouterLink>
+          <RouterLink class="nav-link" to="/score-tasks/create">录入成绩</RouterLink>
+        </div>
       </nav>
     </aside>
     <main class="content">

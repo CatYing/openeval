@@ -136,7 +136,7 @@ async function confirmDelete(): Promise<void> {
       <div class="card-head">
         <div>
           <h2>评估集组成</h2>
-          <p>所有评估集得分等权计算平均分，只有在全部评估集上都有成功结果的模型进入正式排名。</p>
+          <p>所有评估集得分等权计算平均分，只有在全部评估集上都有成功结果或录入成绩的模型进入正式排名。</p>
         </div>
       </div>
       <div class="card-body dataset-list">
@@ -150,7 +150,7 @@ async function confirmDelete(): Promise<void> {
       <div class="section-head">
         <div>
           <h2>模型排名</h2>
-          <p>使用每个模型在各评估集上的最近成功结果<template v-if="rankings">，计算于 {{ formatDateTime(rankings.calculated_at) }}</template>。</p>
+          <p>使用每个模型在各评估集上的最新成绩<template v-if="rankings">，计算于 {{ formatDateTime(rankings.calculated_at) }}</template>。</p>
         </div>
         <input v-model="modelQuery" type="search" aria-label="搜索模型" placeholder="搜索模型 ID" style="width: 240px" />
       </div>

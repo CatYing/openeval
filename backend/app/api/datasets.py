@@ -18,6 +18,7 @@ from app.models import (
     DatasetImportLog,
     EvaluationRun,
     LeaderboardDataset,
+    ScoreEntry,
 )
 from app.object_storage import ObjectStorage
 from app.pagination import decode_dataset_cursor, encode_dataset_cursor
@@ -164,12 +165,13 @@ def delete_dataset(
     boards = session.scalar(
         select(func.count()).select_from(LeaderboardDataset).where(LeaderboardDataset.dataset_id == dataset.id)
     )
-    if runs or boards:
+    scores = session.scalar(select(func.count()).select_from(ScoreEntry).where(ScoreEntry.dataset_id == dataset.id))
+    if runs or boards or scores:
         raise ApiError(
             409,
             "dataset_in_use",
-            "评估集已有评估结果或被榜单引用，不能删除",
-            {"evaluation_runs": int(runs or 0), "leaderboards": int(boards or 0)},
+            "评估集已有评估结果或录入成绩或被榜单引用，不能删除",
+            {"evaluation_runs": int(runs or 0), "leaderboards": int(boards or 0), "score_entries": int(scores or 0)},
         )
     import_ids = session.scalars(select(DatasetImport.id).where(DatasetImport.dataset_id == dataset.id)).all()
     if import_ids:

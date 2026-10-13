@@ -358,6 +358,42 @@ class EvaluationSampleResult(Base):
     latency_seconds: Mapped[float | None] = mapped_column(Numeric(10, 3))
 
 
+class ScoreTask(Base):
+    __tablename__ = "score_tasks"
+    __table_args__ = (Index("ix_score_tasks_model_id", "model_id"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    model_id: Mapped[str] = mapped_column(Text, nullable=False)
+    average_score: Mapped[float | None] = mapped_column(Numeric(7, 2))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow
+    )
+
+    entries: Mapped[list["ScoreEntry"]] = relationship(
+        back_populates="task", order_by="ScoreEntry.created_at", cascade="all, delete-orphan"
+    )
+
+
+class ScoreEntry(Base):
+    __tablename__ = "score_entries"
+    __table_args__ = (Index("ix_score_entries_dataset", "dataset_id"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    task_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("score_tasks.id", ondelete="CASCADE"), nullable=False)
+    dataset_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("datasets.id"), nullable=False)
+    score: Mapped[float] = mapped_column(Numeric(7, 2), nullable=False)
+    source_url: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow
+    )
+
+    task: Mapped[ScoreTask] = relationship(back_populates="entries")
+    dataset: Mapped[Dataset] = relationship()
+
+
 class Leaderboard(Base):
     __tablename__ = "leaderboards"
 

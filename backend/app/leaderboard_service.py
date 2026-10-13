@@ -16,19 +16,30 @@ from app.leaderboard_schemas import (
     LeaderboardWriteRequest,
     RankingItem,
 )
-from app.models import Dataset, EvaluationRun, EvaluationTask, Leaderboard, LeaderboardDataset, utcnow
+from app.models import (
+    Dataset,
+    EvaluationRun,
+    EvaluationTask,
+    Leaderboard,
+    LeaderboardDataset,
+    ScoreEntry,
+    ScoreTask,
+    utcnow,
+)
 
 PREVIEW_COUNT = 2
 
 
 @dataclass(frozen=True)
 class ResultRow:
-    run_id: uuid.UUID
-    task_id: uuid.UUID
+    run_id: uuid.UUID | None
+    task_id: uuid.UUID | None
     dataset_id: uuid.UUID
     model_id: str
     score: float
     completed_at: datetime
+    source: str = "evaluation"
+    score_task_id: uuid.UUID | None = None
 
 
 @dataclass
@@ -112,10 +123,8 @@ def delete_leaderboard(session: Session, leaderboard_id: uuid.UUID) -> None:
     session.commit()
 
 
-def latest_results(session: Session, dataset_ids: list[uuid.UUID]) -> list[ResultRow]:
+def evaluation_results(session: Session, dataset_ids: list[uuid.UUID]) -> list[ResultRow]:
     # 每个模型在每个评估集上取 completed_at 最新的成功子任务，时间相同时取 id 较大者
-    if not dataset_ids:
-        return []
     statement = (
         select(
             EvaluationRun.id,
@@ -153,6 +162,54 @@ def latest_results(session: Session, dataset_ids: list[uuid.UUID]) -> list[Resul
     ]
 
 
+def manual_results(session: Session, dataset_ids: list[uuid.UUID]) -> list[ResultRow]:
+    # 每个模型在每个评估集上取 updated_at 最新的录入成绩，时间相同时取 id 较大者
+    statement = (
+        select(
+            ScoreEntry.task_id,
+            ScoreEntry.dataset_id,
+            ScoreEntry.score,
+            ScoreEntry.updated_at,
+            ScoreTask.model_id,
+        )
+        .join(ScoreTask, ScoreTask.id == ScoreEntry.task_id)
+        .where(ScoreEntry.dataset_id.in_(dataset_ids))
+        .distinct(ScoreTask.model_id, ScoreEntry.dataset_id)
+        .order_by(
+            ScoreTask.model_id,
+            ScoreEntry.dataset_id,
+            ScoreEntry.updated_at.desc(),
+            ScoreEntry.id.desc(),
+        )
+    )
+    return [
+        ResultRow(
+            run_id=None,
+            task_id=None,
+            dataset_id=row.dataset_id,
+            model_id=row.model_id,
+            score=float(row.score),
+            completed_at=row.updated_at,
+            source="manual",
+            score_task_id=row.task_id,
+        )
+        for row in session.execute(statement).all()
+    ]
+
+
+def latest_results(session: Session, dataset_ids: list[uuid.UUID]) -> list[ResultRow]:
+    # 自动评估成功子任务与录入成绩合并：同一模型同一评估集取时间最新的一条，时间相同时保留自动评估结果
+    if not dataset_ids:
+        return []
+    merged: dict[tuple[str, uuid.UUID], ResultRow] = {}
+    for row in [*evaluation_results(session, dataset_ids), *manual_results(session, dataset_ids)]:
+        key = (row.model_id, row.dataset_id)
+        current = merged.get(key)
+        if current is None or row.completed_at > current.completed_at:
+            merged[key] = row
+    return list(merged.values())
+
+
 def compute_rankings(dataset_ids: list[uuid.UUID], results: list[ResultRow]) -> RankingResult:
     # 完整结果的模型按平均分倒序、同分并列名次；缺少结果的模型排在后面，按已有结果数与已有平均分倒序
     by_model: dict[str, dict[uuid.UUID, ResultRow]] = defaultdict(dict)
@@ -170,6 +227,8 @@ def compute_rankings(dataset_ids: list[uuid.UUID], results: list[ResultRow]) -> 
                 score=rows[dataset_id].score if dataset_id in rows else None,
                 run_id=rows[dataset_id].run_id if dataset_id in rows else None,
                 task_id=rows[dataset_id].task_id if dataset_id in rows else None,
+                source=rows[dataset_id].source if dataset_id in rows else None,
+                score_task_id=rows[dataset_id].score_task_id if dataset_id in rows else None,
                 completed_at=rows[dataset_id].completed_at if dataset_id in rows else None,
             )
             for dataset_id in dataset_ids
@@ -280,11 +339,3 @@ def list_leaderboards(session: Session, query: str | None, sort: LeaderboardSort
     else:
         items.sort(key=lambda item: -item.ranking_activity_at.timestamp())
     return items
-
-
-def decode_offset(cursor: str | None) -> int:
-    if cursor is None:
-        return 0
-    if not cursor.isdigit():
-        raise ApiError(400, "invalid_cursor", "cursor 无法解析")
-    return int(cursor)

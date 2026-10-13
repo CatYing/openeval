@@ -5,7 +5,14 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.models import Dataset, EvaluationRun
-from tests.conftest import make_dataset, make_ready_dataset, make_run, make_task
+from tests.conftest import (
+    make_dataset,
+    make_ready_dataset,
+    make_run,
+    make_score_entry,
+    make_score_task,
+    make_task,
+)
 
 
 def _succeeded(
@@ -175,6 +182,8 @@ def test_rankings_follow_latest_success_ties_and_partial_models(client: TestClie
         "score": None,
         "run_id": None,
         "task_id": None,
+        "source": None,
+        "score_task_id": None,
         "completed_at": None,
     }
 
@@ -217,3 +226,78 @@ def test_rankings_follow_latest_success_ties_and_partial_models(client: TestClie
         client.get(f"/api/v1/leaderboards/{board['id']}/rankings").json()["items"][3]["dataset_scores"][0]["score"]
         == 60.0
     )
+
+
+def _ranking_item(client: TestClient, board_id: str, model_id: str) -> dict:
+    rankings = client.get(f"/api/v1/leaderboards/{board_id}/rankings").json()
+    return next(item for item in rankings["items"] if item["model_id"] == model_id)
+
+
+def test_rankings_merge_manual_score_entries(client: TestClient, session: Session) -> None:
+    aime = make_ready_dataset(session, "aime26")
+    ifeval = make_ready_dataset(session, "ifeval", sample_count=541)
+    board = _create(client, "综合榜", [aime.id, ifeval.id])
+    now = datetime.now(UTC).replace(microsecond=0)
+
+    # model-m：两个评估集都是录入成绩，直接进入正式排名
+    task_m = make_score_task(session, model_id="model-m")
+    make_score_entry(session, task_m, aime, 88, "https://example.com/m-aime", updated_at=now - timedelta(hours=1))
+    make_score_entry(session, task_m, ifeval, 66, "https://example.com/m-ifeval", updated_at=now - timedelta(hours=1))
+    item = _ranking_item(client, board["id"], "model-m")
+    assert (item["rank"], item["average_score"]) == (1, 77.0)
+    assert item["complete"] is True
+    aime_score = item["dataset_scores"][0]
+    assert aime_score["score"] == 88.0
+    assert aime_score["source"] == "manual"
+    assert aime_score["score_task_id"] == str(task_m.id)
+    assert aime_score["run_id"] is None and aime_score["task_id"] is None
+    assert datetime.fromisoformat(aime_score["completed_at"]) == now - timedelta(hours=1)
+
+    # model-e：自动评估与录入成绩取最新
+    _succeeded(session, "model-e", aime, 70, now - timedelta(hours=3))
+    task_e = make_score_task(session, model_id="model-e")
+    make_score_entry(session, task_e, aime, 75, "https://example.com/e", updated_at=now - timedelta(hours=2))
+    e_score = _ranking_item(client, board["id"], "model-e")["dataset_scores"][0]
+    assert e_score["score"] == 75.0 and e_score["source"] == "manual"
+    _succeeded(session, "model-e", aime, 72, now - timedelta(minutes=30))
+    e_score = _ranking_item(client, board["id"], "model-e")["dataset_scores"][0]
+    assert e_score["score"] == 72.0 and e_score["source"] == "evaluation"
+    assert e_score["run_id"] is not None
+
+    # model-g：多个任务的录入成绩取 updated_at 最新的一条
+    task_g1 = make_score_task(session, model_id="model-g")
+    make_score_entry(session, task_g1, aime, 60, "https://example.com/g-old", updated_at=now - timedelta(hours=5))
+    task_g2 = make_score_task(session, model_id="model-g")
+    make_score_entry(session, task_g2, aime, 65, "https://example.com/g-new", updated_at=now - timedelta(hours=1))
+    g_score = _ranking_item(client, board["id"], "model-g")["dataset_scores"][0]
+    assert g_score["score"] == 65.0 and g_score["score_task_id"] == str(task_g2.id)
+
+    # model-h：修改录入成绩会刷新比较时间，盖过修改前更新的自动评估结果
+    _succeeded(session, "model-h", aime, 52, now - timedelta(minutes=10))
+    task_h = make_score_task(session, model_id="model-h")
+    make_score_entry(session, task_h, aime, 50, "https://example.com/h", updated_at=now - timedelta(hours=2))
+    h_score = _ranking_item(client, board["id"], "model-h")["dataset_scores"][0]
+    assert h_score["score"] == 52.0 and h_score["source"] == "evaluation"
+    updated = client.put(
+        f"/api/v1/score-tasks/{task_h.id}",
+        json={
+            "name": "成绩任务",
+            "entries": [{"dataset_id": str(aime.id), "score": 55, "source_url": "https://example.com/h-v2"}],
+        },
+    )
+    assert updated.status_code == 200, updated.text
+    h_score = _ranking_item(client, board["id"], "model-h")["dataset_scores"][0]
+    assert h_score["score"] == 55.0 and h_score["source"] == "manual"
+
+    # model-f：只有录入成绩的模型，删除任务后从榜单消失
+    task_f = make_score_task(session, model_id="model-f")
+    make_score_entry(session, task_f, aime, 40, "https://example.com/f", updated_at=now - timedelta(minutes=5))
+    assert _ranking_item(client, board["id"], "model-f")["dataset_scores"][0]["score"] == 40.0
+    assert client.delete(f"/api/v1/score-tasks/{task_f.id}").status_code == 204
+    rankings = client.get(f"/api/v1/leaderboards/{board['id']}/rankings").json()
+    assert "model-f" not in [item["model_id"] for item in rankings["items"]]
+    assert rankings["total_models"] == 4
+
+    # 录入成绩刷新榜单最近活跃时间
+    detail = client.get(f"/api/v1/leaderboards/{board['id']}").json()
+    assert detail["ranked_model_count"] == 1 and detail["partial_model_count"] == 3

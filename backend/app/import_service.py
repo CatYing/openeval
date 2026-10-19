@@ -41,7 +41,7 @@ def _dataset_from_entry(entry: BenchmarkCatalogEntry, settings: Settings) -> Dat
         primary_metric=entry.primary_metric_name,
         few_shot_num=entry.few_shot_num,
         prompt_template=entry.prompt_template,
-        category="llm",
+        category=entry.category,
         status="importing",
     )
 

@@ -84,6 +84,7 @@ EXCLUDED_BENCHMARKS: dict[str, str] = {
     "refcoco": "包含图片数据，评分依赖 pycocoevalcap 与 Java",
     "wmt24pp": "评分需要下载 COMET 与 XLM-RoBERTa 模型权重",
     "drivel_writing": "评分需要下载 roberta-large 模型权重",
+    "automation_bench": "运行环境要求 Python 3.13+，当前 runner 镜像为 Python 3.11",
 }
 
 LOADER_METHODS = ("load", "load_subset", "load_from_disk", "load_from_remote")
@@ -171,7 +172,9 @@ def export_catalog() -> dict[str, Any]:
     for name in sorted(BENCHMARK_REGISTRY.keys()):
         meta = BENCHMARK_REGISTRY[name]
         adapter_cls = meta.data_adapter
-        if get_category_from_adapter_class(adapter_cls) != "llm" or name in EXCLUDED_BENCHMARKS:
+        category = get_category_from_adapter_class(adapter_cls)
+        # llm / vlm / agent / aigc 全部纳入目录，用 category 字段区分
+        if name in EXCLUDED_BENCHMARKS:
             continue
         adapter = get_benchmark(name)
         benchmark_dir = _benchmark_dir(adapter_cls, benchmarks_root)
@@ -197,6 +200,7 @@ def export_catalog() -> dict[str, Any]:
             {
                 "name": name,
                 "pretty_name": meta.pretty_name or name,
+                "category": category,
                 "description": chinese_description(readme.get("zh", ""), meta.description or ""),
                 "tags": [TAG_LABELS.get(str(tag), str(tag)) for tag in meta.tags],
                 "dataset_id": meta.dataset_id,
@@ -248,11 +252,11 @@ def export_catalog() -> dict[str, Any]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="导出 evalscope 的 LLM benchmark 目录")
+    parser = argparse.ArgumentParser(description="导出 evalscope 的 benchmark 目录（llm / vlm / agent / aigc）")
     parser.add_argument("--output", required=True, help="输出 JSON 文件路径")
     args = parser.parse_args()
     catalog = export_catalog()
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"已导出 {len(catalog['benchmarks'])} 个 LLM benchmark 到 {output}")
+    print(f"已导出 {len(catalog['benchmarks'])} 个 benchmark 到 {output}")

@@ -1,14 +1,23 @@
 from evalscripts.catalog_export import export_catalog
 
 
-def test_export_catalog_covers_llm_benchmarks() -> None:
+def test_export_catalog_covers_all_categories() -> None:
     catalog = export_catalog()
     assert catalog["evalscope_version"] == "1.11.0"
     entries = {entry["name"]: entry for entry in catalog["benchmarks"]}
-    assert len(entries) == 127
-    assert "aime26" in entries and "gaia" not in entries and "mmmu" not in entries
-    # 快照方式装不下且不纳入目录的 benchmark 已排除，swe 系列保留并标记原因
-    assert "scicode" not in entries and "general_qa" not in entries and "needle_haystack" not in entries
+    assert len(entries) == 233
+    # llm / vlm / agent / aigc 四类都在目录里，category 字段区分
+    assert entries["aime26"]["category"] == "llm"
+    assert entries["mmmu"]["category"] == "vlm"
+    assert entries["gaia"]["category"] == "agent"
+    assert entries["hpdv2"]["category"] == "aigc"
+    # 快照方式装不下、不纳入目录的 benchmark 已排除，swe 系列保留并标记原因
+    assert (
+        "scicode" not in entries
+        and "general_qa" not in entries
+        and "needle_haystack" not in entries
+        and "automation_bench" not in entries
+    )
     assert entries["swe_bench_verified"]["snapshot_compatible"] is False
     assert entries["swe_bench_verified"]["limitation"]
     # LiveCodeBench 的 subset 互相重叠，默认只取 v6；其它 benchmark 默认全部
@@ -18,6 +27,7 @@ def test_export_catalog_covers_llm_benchmarks() -> None:
 
     aime = entries["aime26"]
     assert aime["dataset_id"] == "evalscope/aime26"
+    assert aime["category"] == "llm"
     assert aime["eval_split"] == "test"
     assert aime["scoring_policy"] == "rule_default"
     assert aime["has_judge_definition"] is True

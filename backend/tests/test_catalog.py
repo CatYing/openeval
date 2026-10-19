@@ -9,8 +9,13 @@ from tests.conftest import ENABLED_BENCHMARKS, make_dataset
 def test_catalog_loads_exported_json(settings: Settings) -> None:
     catalog = BenchmarkCatalog(settings.catalog_path)
     assert catalog.evalscope_version == "1.11.0"
-    assert len(catalog.names) == 127
-    assert catalog.has("aime26") and not catalog.has("gaia") and not catalog.has("scicode")
+    assert len(catalog.names) == 233
+    # llm / vlm / agent / aigc 四类都在目录里
+    assert catalog.get("aime26").category == "llm"
+    assert catalog.get("mmmu").category == "vlm"
+    assert catalog.get("gaia").category == "agent"
+    assert catalog.get("hpdv2").category == "aigc"
+    assert not catalog.has("scicode") and not catalog.has("automation_bench")
 
 
 def test_catalog_entry_fields(settings: Settings) -> None:

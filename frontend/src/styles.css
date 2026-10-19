@@ -149,16 +149,9 @@ a {
   background: var(--primary);
 }
 
-.nav-group {
-  margin-top: 22px;
-}
-
-.nav-label {
-  margin: 0 11px 7px;
-  color: var(--subtle);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+.sidebar nav {
+  display: grid;
+  gap: 4px;
 }
 
 .content {
@@ -570,6 +563,48 @@ tbody tr:hover td {
 .status.neutral {
   color: var(--blue-gray);
   background: #f2f4f7;
+}
+
+/* 评估集的评测对象徽标（填充）与一级能力徽标（描边），用于评估集列表卡片与各选择列表 */
+.subject-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  color: var(--primary);
+  background: var(--primary-soft);
+  border: 1px solid #bfdbfe;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.capability-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  color: var(--purple);
+  background: var(--surface);
+  border: 1px solid #c3b6f3;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* 标题右侧的结果数量徽标 */
+.result-count {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 10px;
+  padding: 3px 10px;
+  color: var(--muted);
+  background: var(--surface-muted);
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  vertical-align: middle;
+  white-space: nowrap;
 }
 
 .tag-list,
@@ -1003,14 +1038,6 @@ details.panel[open] > summary {
     gap: 6px;
     overflow-x: auto;
     padding-bottom: 3px;
-  }
-
-  .nav-group {
-    display: contents;
-  }
-
-  .nav-label {
-    display: none;
   }
 
   .nav-home,

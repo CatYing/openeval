@@ -12,6 +12,7 @@ import type { DatasetSummary } from "../api/types";
 import DatasetPicker from "../components/DatasetPicker.vue";
 import GenerationConfigFields from "../components/GenerationConfigFields.vue";
 import HeaderListEditor from "../components/HeaderListEditor.vue";
+import LeaderboardPicker from "../components/LeaderboardPicker.vue";
 import SelectedDatasetList from "../components/SelectedDatasetList.vue";
 import { cleanHeaders, validateHeaders } from "../headers";
 import type { SelectedDataset } from "../selected-dataset";
@@ -35,13 +36,17 @@ const readyDatasets = ref<DatasetSummary[]>([]);
 const benchmarks = ref<Record<string, BenchmarkManagementItem>>({});
 const judgeProfiles = ref<JudgeProfile[]>([]);
 const sandboxProfiles = ref<SandboxProfile[]>([]);
-const pickerOpen = ref(false);
+const pickerOpen = ref<"datasets" | "leaderboards" | null>(null);
 const formError = ref<string | null>(null);
 const submitting = ref(false);
 const testing = ref(false);
 const connection = ref<ConnectionTestResponse | null>(null);
 
 const selectedIds = computed(() => selected.value.map((item) => item.dataset.id));
+
+function togglePicker(mode: "datasets" | "leaderboards"): void {
+  pickerOpen.value = pickerOpen.value === mode ? null : mode;
+}
 
 async function loadReadyDatasets(): Promise<void> {
   const items: DatasetSummary[] = [];
@@ -91,7 +96,21 @@ function addDatasets(datasets: DatasetSummary[]): void {
       };
     });
   selected.value = [...selected.value, ...additions];
-  pickerOpen.value = false;
+  pickerOpen.value = null;
+}
+
+// 按榜单批量添加：取榜单包含的评估集，与已选去重后加入
+function addFromLeaderboards(datasetIds: string[]): void {
+  const idSet = new Set(datasetIds);
+  const additions = readyDatasets.value.filter(
+    (dataset) => idSet.has(dataset.id) && !selectedIds.value.includes(dataset.id),
+  );
+  if (additions.length === 0) {
+    formError.value = "所选榜单没有可新增的评估集（都已添加或未开放评估）。";
+    pickerOpen.value = null;
+    return;
+  }
+  addDatasets(additions);
 }
 
 function datasetPayload(item: SelectedDataset): DatasetSelectionInput {
@@ -164,8 +183,8 @@ async function submit(): Promise<void> {
     formError.value = problem;
     return;
   }
-  if (!name.value.trim()) {
-    formError.value = "请填写任务名称";
+  if (!name.value.trim() && !modelId.value.trim()) {
+    formError.value = "请填写模型 ID";
     return;
   }
   if (!generationValid.value || !overridesValid.value) {
@@ -192,7 +211,7 @@ async function submit(): Promise<void> {
   submitting.value = true;
   try {
     const task = await evaluationsApi.create({
-      name: name.value.trim(),
+      name: name.value.trim() || modelId.value.trim(),
       ...connectionPayload(),
       generation_config: generation.value,
       eval_batch_size: batchSize.value,
@@ -221,12 +240,14 @@ async function submit(): Promise<void> {
       <p>模型 ID 同时用于请求参数、任务展示和榜单身份。</p>
       <div class="form-grid">
         <div class="field">
-          <label class="required" for="task-name">任务名称</label>
-          <input id="task-name" v-model="name" required placeholder="例如：DeepSeek 数学能力评估" />
-        </div>
-        <div class="field">
           <label class="required" for="model-id">模型 ID</label>
           <input id="model-id" v-model="modelId" required placeholder="例如：deepseek-v4-flash" />
+          <span class="field-hint">同时用于请求参数、任务展示和榜单身份。</span>
+        </div>
+        <div class="field">
+          <label for="task-name">任务名称</label>
+          <input id="task-name" v-model="name" placeholder="留空时默认与模型 ID 相同" />
+          <span class="field-hint">留空时默认与模型 ID 相同。</span>
         </div>
         <div class="field span-two">
           <label class="required" for="base-url">Base URL</label>
@@ -279,10 +300,16 @@ async function submit(): Promise<void> {
     <div class="form-section">
       <div class="section-head">
         <div>
-          <h2>评估集</h2>
+          <h2>
+            评估集
+            <span class="result-count">已选 {{ selected.length }} 个</span>
+          </h2>
           <p>每个评估集创建一个独立的 Kubernetes Job。</p>
         </div>
-        <button class="button" type="button" @click="pickerOpen = !pickerOpen">添加评估集</button>
+        <div class="inline-actions">
+          <button class="button" type="button" @click="togglePicker('datasets')">添加评估集</button>
+          <button class="button" type="button" @click="togglePicker('leaderboards')">按榜单添加</button>
+        </div>
       </div>
       <SelectedDatasetList
         v-model="selected"
@@ -291,7 +318,19 @@ async function submit(): Promise<void> {
         :sandbox-profiles="sandboxProfiles"
         @update:valid="(valid) => (overridesValid = valid)"
       />
-      <DatasetPicker v-if="pickerOpen" :datasets="readyDatasets" :selected-ids="selectedIds" @add="addDatasets" @close="pickerOpen = false" />
+      <DatasetPicker
+        v-if="pickerOpen === 'datasets'"
+        :datasets="readyDatasets"
+        :selected-ids="selectedIds"
+        @add="addDatasets"
+        @close="pickerOpen = null"
+      />
+      <LeaderboardPicker
+        v-else-if="pickerOpen === 'leaderboards'"
+        :existing-dataset-ids="selectedIds"
+        @confirm="addFromLeaderboards"
+        @close="pickerOpen = null"
+      />
     </div>
 
     <p v-if="formError" class="notice warning" style="margin: 0 20px">{{ formError }}</p>

@@ -1,25 +1,28 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, toRef } from "vue";
 import type { DatasetSummary } from "../api/types";
-import { formatNumber, metricNames } from "../labels";
+import { useDatasetFilters } from "../composables/useDatasetFilters";
+import DatasetFilterBar from "./DatasetFilterBar.vue";
+import TagList from "./TagList.vue";
+import { formatNumber, metricNames, subjectLabel } from "../labels";
 
 const props = defineProps<{ datasets: DatasetSummary[]; modelValue: string[] }>();
 const emit = defineEmits<{ "update:modelValue": [value: string[]] }>();
 
-const query = ref("");
-
-const filtered = computed(() => {
-  const needle = query.value.trim().toLowerCase();
-  if (!needle) {
-    return props.datasets;
-  }
-  return props.datasets.filter(
-    (dataset) =>
-      dataset.pretty_name.toLowerCase().includes(needle) ||
-      dataset.benchmark_name.toLowerCase().includes(needle) ||
-      dataset.tags.some((tag) => tag.toLowerCase().includes(needle)),
-  );
-});
+const {
+  query,
+  tag,
+  subject,
+  primary,
+  secondary,
+  filtered,
+  tagOptions,
+  subjectOptions,
+  primaryOptions,
+  secondaryOptions,
+  hasActiveFilters,
+  resetFilters,
+} = useDatasetFilters(toRef(props, "datasets"));
 
 const selected = computed(() =>
   props.modelValue
@@ -60,18 +63,38 @@ function metricLabel(dataset: DatasetSummary): string {
     </div>
     <div class="card">
       <div class="form-section">
-        <h2>选择评估集</h2>
+        <h2>
+          选择评估集
+          <span class="result-count">{{ filtered.length }} 个结果</span>
+        </h2>
         <p>只显示已经引入完成的评估集，勾选后加入左侧列表。</p>
-        <input v-model="query" type="search" aria-label="搜索评估集" placeholder="搜索评估集名称或 Tag" />
+        <DatasetFilterBar
+          v-model:query="query"
+          v-model:subject="subject"
+          v-model:primary="primary"
+          v-model:secondary="secondary"
+          v-model:tag="tag"
+          :subject-options="subjectOptions"
+          :primary-options="primaryOptions"
+          :secondary-options="secondaryOptions"
+          :tag-options="tagOptions"
+          :has-active-filters="hasActiveFilters"
+          @reset="resetFilters"
+        />
       </div>
       <div class="form-section candidate-list">
         <label v-for="dataset in filtered" :key="dataset.id" class="choice candidate">
           <input type="checkbox" :checked="modelValue.includes(dataset.id)" @change="toggle(dataset.id, ($event.target as HTMLInputElement).checked)" />
-          <span>
-            <strong>{{ dataset.pretty_name }}</strong>
+          <span class="picker-body">
+            <span class="picker-title">
+              <strong>{{ dataset.pretty_name }}</strong>
+              <span v-if="dataset.category" class="subject-badge">{{ subjectLabel(dataset.category) }}</span>
+              <span v-if="dataset.primary" class="capability-badge">{{ dataset.primary }}</span>
+            </span>
             <span class="table-subtitle">
               {{ dataset.benchmark_name }} · {{ formatNumber(dataset.sample_count) }} 样本 · {{ metricLabel(dataset) }}
             </span>
+            <TagList :tags="dataset.tags" class="picker-tags" />
           </span>
         </label>
         <p v-if="filtered.length === 0" class="muted">没有匹配的评估集。</p>
@@ -109,5 +132,24 @@ function metricLabel(dataset: DatasetSummary): string {
 }
 .candidate input {
   margin-top: 4px;
+}
+.picker-body {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.picker-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.picker-tags {
+  margin-top: 2px;
+}
+.picker-tags :deep(.tag) {
+  min-height: 22px;
+  padding: 2px 8px;
+  font-size: 11px;
 }
 </style>

@@ -55,7 +55,7 @@ def test_management_list_and_detail(client: TestClient, session: Session) -> Non
     dataset = make_ready_dataset(session, "aime26")
     page = client.get("/api/v1/benchmarks").json()
     assert page["evalscope_version"] == "1.11.0"
-    assert len(page["items"]) == 127
+    assert len(page["items"]) == 233
     by_name = {item["name"]: item for item in page["items"]}
     assert [item["name"] for item in page["items"][:5]] == ["aime26", "gpqa_diamond", "hmmt26", "ifbench", "ifeval"]
     aime = by_name["aime26"]
@@ -72,7 +72,7 @@ def test_management_list_and_detail(client: TestClient, session: Session) -> Non
     assert "scicode" not in by_name
 
     judge_only = client.get("/api/v1/benchmarks", params={"scoring": "judge_only"}).json()["items"]
-    assert len(judge_only) == 9
+    assert len(judge_only) == 23
     sandbox_required = client.get("/api/v1/benchmarks", params={"sandbox": "required"}).json()["items"]
     assert {item["name"] for item in sandbox_required} >= {"mbpp", "mbpp_plus", "bigcodebench"}
     enabled = client.get("/api/v1/benchmarks", params={"enabled": "true"}).json()["items"]
@@ -82,7 +82,9 @@ def test_management_list_and_detail(client: TestClient, session: Session) -> Non
     assert detail["extra_params_spec"]["start_date"]["type"]
     assert detail["readme_zh"]
     assert detail["requirements"]["sandbox_image"] == "python:3.11-slim"
-    assert client.get("/api/v1/benchmarks/gaia").status_code == 404
+    # agent 类 benchmark 已纳入目录，不在目录的返回 404
+    assert client.get("/api/v1/benchmarks/gaia").status_code == 200
+    assert client.get("/api/v1/benchmarks/scicode").status_code == 404
 
 
 def test_judge_profile_crud_and_real_test(client: TestClient, application: FastAPI) -> None:

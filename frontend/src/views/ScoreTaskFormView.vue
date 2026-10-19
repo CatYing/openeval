@@ -6,6 +6,8 @@ import { datasetsApi } from "../api/datasets";
 import { scoreTasksApi } from "../api/score-tasks";
 import type { ScoreEntryInput } from "../api/score-task-types";
 import type { DatasetSummary } from "../api/types";
+import DatasetPicker from "../components/DatasetPicker.vue";
+import LeaderboardPicker from "../components/LeaderboardPicker.vue";
 import { formatNumber } from "../labels";
 
 const props = defineProps<{ taskId?: string }>();
@@ -18,10 +20,14 @@ const rows = ref<EntryRow[]>([]);
 const readyDatasets = ref<DatasetSummary[]>([]);
 // 任务里已经用过、但当前不在 ready 列表里的评估集，编辑时仍要保留为可选项
 const extraOptions = ref<DatasetOption[]>([]);
-const pendingDatasetId = ref("");
+const pickerOpen = ref<"datasets" | "leaderboards" | null>(null);
 const loadError = ref<string | null>(null);
 const formError = ref<string | null>(null);
 const submitting = ref(false);
+
+function togglePicker(mode: "datasets" | "leaderboards"): void {
+  pickerOpen.value = pickerOpen.value === mode ? null : mode;
+}
 
 let rowKey = 0;
 
@@ -88,19 +94,31 @@ const datasetOptions = computed<DatasetOption[]>(() => {
 
 const usedDatasetIds = computed(() => new Set(rows.value.map((row) => row.dataset_id).filter(Boolean)));
 
-const availableDatasets = computed(() => datasetOptions.value.filter((dataset) => !usedDatasetIds.value.has(dataset.id)));
+const usedIds = computed(() => Array.from(usedDatasetIds.value));
 
 function datasetLabel(dataset: DatasetOption): string {
   const count = dataset.sample_count === null ? "" : ` · ${formatNumber(dataset.sample_count)} 样本`;
   return `${dataset.pretty_name}${count}`;
 }
 
-function addRow(): void {
-  if (!pendingDatasetId.value) {
+function addDatasets(datasets: DatasetSummary[]): void {
+  rows.value = [
+    ...rows.value,
+    ...datasets.map((dataset) => ({ key: rowKey++, dataset_id: dataset.id, score: null, source_url: "" })),
+  ];
+  pickerOpen.value = null;
+}
+
+// 按榜单批量添加：取榜单包含的评估集，与已录入的去重后加入
+function addFromLeaderboards(datasetIds: string[]): void {
+  const idSet = new Set(datasetIds);
+  const additions = readyDatasets.value.filter((dataset) => idSet.has(dataset.id) && !usedDatasetIds.value.has(dataset.id));
+  if (additions.length === 0) {
+    formError.value = "所选榜单没有可新增的评估集（都已添加或未引入完成）。";
+    pickerOpen.value = null;
     return;
   }
-  rows.value = [...rows.value, { key: rowKey++, dataset_id: pendingDatasetId.value, score: null, source_url: "" }];
-  pendingDatasetId.value = "";
+  addDatasets(additions);
 }
 
 function removeRow(row: EntryRow): void {
@@ -120,9 +138,6 @@ function validateSourceUrl(value: string): string | null {
 }
 
 function validate(): string | null {
-  if (!name.value.trim()) {
-    return "请填写任务名称";
-  }
   if (!editing.value && !modelId.value.trim()) {
     return "请填写模型 ID";
   }
@@ -152,6 +167,7 @@ async function submit(): Promise<void> {
   }
   formError.value = null;
   submitting.value = true;
+  const taskName = name.value.trim() || modelId.value.trim();
   const entries: ScoreEntryInput[] = rows.value.map((row) => ({
     dataset_id: row.dataset_id,
     score: row.score!,
@@ -159,8 +175,8 @@ async function submit(): Promise<void> {
   }));
   try {
     const saved = editing.value
-      ? await scoreTasksApi.update(props.taskId!, { name: name.value.trim(), entries })
-      : await scoreTasksApi.create({ name: name.value.trim(), model_id: modelId.value.trim(), entries });
+      ? await scoreTasksApi.update(props.taskId!, { name: taskName, entries })
+      : await scoreTasksApi.create({ name: taskName, model_id: modelId.value.trim(), entries });
     await router.push(`/score-tasks/${saved.id}`);
   } catch (exc) {
     formError.value = exc instanceof ApiError ? `${exc.message}（${exc.code}）` : String(exc);
@@ -193,10 +209,6 @@ async function submit(): Promise<void> {
         <p>模型 ID 同时用于任务展示和榜单身份。</p>
         <div class="form-grid">
           <div class="field">
-            <label class="required" for="score-task-name">任务名称</label>
-            <input id="score-task-name" v-model="name" required maxlength="200" placeholder="例如：Qwen 系列外部榜单成绩" />
-          </div>
-          <div class="field">
             <label class="required" for="score-task-model">模型 ID</label>
             <input
               id="score-task-model"
@@ -207,6 +219,12 @@ async function submit(): Promise<void> {
               :disabled="editing"
             />
             <span v-if="editing" class="field-hint">模型 ID 创建后不能修改。</span>
+            <span v-else class="field-hint">同时用于任务展示和榜单身份。</span>
+          </div>
+          <div class="field">
+            <label for="score-task-name">任务名称</label>
+            <input id="score-task-name" v-model="name" maxlength="200" placeholder="留空时默认与模型 ID 相同" />
+            <span class="field-hint">留空时默认与模型 ID 相同。</span>
           </div>
         </div>
       </div>
@@ -214,7 +232,10 @@ async function submit(): Promise<void> {
 
     <div class="card" style="margin-bottom: 18px">
       <div class="form-section">
-        <h2>成绩明细</h2>
+        <h2>
+          成绩明细
+          <span class="result-count">已选 {{ rows.length }} 个</span>
+        </h2>
         <p>每个评估集填写一条成绩，得分为 0 到 100，信息来源用于追溯分数出处。</p>
         <div v-for="row in rows" :key="row.key" class="entry-row">
           <div class="form-grid">
@@ -244,15 +265,23 @@ async function submit(): Promise<void> {
           <button class="button small danger" type="button" @click="removeRow(row)">移除</button>
         </div>
         <div v-if="rows.length === 0" class="muted" style="margin-bottom: 14px">还没有添加评估集成绩。</div>
-        <div class="inline-actions">
-          <select v-model="pendingDatasetId" aria-label="选择要添加的评估集" :disabled="availableDatasets.length === 0">
-            <option value="" disabled>{{ availableDatasets.length === 0 ? "没有可添加的评估集" : "选择评估集" }}</option>
-            <option v-for="dataset in availableDatasets" :key="dataset.id" :value="dataset.id">
-              {{ datasetLabel(dataset) }}
-            </option>
-          </select>
-          <button class="button" type="button" :disabled="!pendingDatasetId" @click="addRow">添加评估集</button>
+        <div class="inline-actions" style="margin-bottom: 14px">
+          <button class="button" type="button" @click="togglePicker('datasets')">添加评估集</button>
+          <button class="button" type="button" @click="togglePicker('leaderboards')">按榜单添加</button>
         </div>
+        <DatasetPicker
+          v-if="pickerOpen === 'datasets'"
+          :datasets="readyDatasets"
+          :selected-ids="usedIds"
+          @add="addDatasets"
+          @close="pickerOpen = null"
+        />
+        <LeaderboardPicker
+          v-else-if="pickerOpen === 'leaderboards'"
+          :existing-dataset-ids="usedIds"
+          @confirm="addFromLeaderboards"
+          @close="pickerOpen = null"
+        />
       </div>
     </div>
 

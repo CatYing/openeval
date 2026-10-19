@@ -1,6 +1,7 @@
 import { mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
+import DatasetFilterBar from "../src/components/DatasetFilterBar.vue";
 import DatasetPicker from "../src/components/DatasetPicker.vue";
 import GenerationConfigFields from "../src/components/GenerationConfigFields.vue";
 import HeaderListEditor from "../src/components/HeaderListEditor.vue";
@@ -122,7 +123,7 @@ describe("GenerationConfigFields", () => {
 });
 
 describe("DatasetPicker", () => {
-  it("disables selected datasets and emits chosen ones", async () => {
+  it("disables selected datasets, filters and emits chosen ones", async () => {
     const wrapper = mount(DatasetPicker, {
       props: {
         datasets: [dataset({}), dataset({ id: "d2", benchmark_name: "ifeval", pretty_name: "IFEval" })],
@@ -131,11 +132,71 @@ describe("DatasetPicker", () => {
     });
     const boxes = wrapper.findAll("input[type=checkbox]");
     expect(boxes[0]!.attributes("disabled")).toBeDefined();
+    // 名称行带评测对象与一级能力徽标，标题右侧显示结果数量
+    expect(wrapper.find(".result-count").text()).toBe("2 个结果");
+    expect(wrapper.text()).toContain("LLM");
+    expect(wrapper.text()).toContain("数学与科学");
+    expect(wrapper.text()).toContain("指令遵循");
+    // 搜索筛选后只剩 IFEval，数量同步变化
+    await wrapper.find("input[type=search]").setValue("IFEval");
+    expect(wrapper.find(".result-count").text()).toBe("1 个结果");
+    const filteredBoxes = wrapper.findAll("input[type=checkbox]");
+    expect(filteredBoxes).toHaveLength(1);
     await wrapper.find(".button.primary").trigger("click");
     expect(wrapper.find("[role=alert]").exists()).toBe(true);
-    await boxes[1]!.setValue(true);
+    await filteredBoxes[0]!.setValue(true);
     await wrapper.find(".button.primary").trigger("click");
     expect(wrapper.emitted("add")![0]![0]).toMatchObject([{ id: "d2" }]);
+  });
+
+  it("paginates thirty per page and keeps checked items across pages", async () => {
+    const many = Array.from({ length: 35 }, (_, index) =>
+      dataset({ id: `d${index}`, benchmark_name: `bench${index}`, pretty_name: `Bench ${index}` }),
+    );
+    const wrapper = mount(DatasetPicker, { props: { datasets: many, selectedIds: [] } });
+    expect(wrapper.find(".result-count").text()).toBe("35 个结果");
+    expect(wrapper.findAll("input[type=checkbox]")).toHaveLength(30);
+    await wrapper.findAll("input[type=checkbox]")[0]!.setValue(true);
+    await wrapper.findAll("button").find((button) => button.text() === "下一页")!.trigger("click");
+    expect(wrapper.findAll("input[type=checkbox]")).toHaveLength(5);
+    // 跨页勾选保留
+    expect(wrapper.text()).toContain("已勾选 1 个");
+    await wrapper.findAll("input[type=checkbox]")[0]!.setValue(true);
+    await wrapper.find(".button.primary").trigger("click");
+    expect(wrapper.emitted("add")![0]![0]).toHaveLength(2);
+  });
+});
+
+describe("DatasetFilterBar", () => {
+  it("renders counted options, emits filter updates and reset", async () => {
+    const wrapper = mount(DatasetFilterBar, {
+      props: {
+        query: "",
+        subject: "",
+        primary: "",
+        secondary: "",
+        tag: "",
+        subjectOptions: [
+          { value: "llm", count: 2 },
+          { value: "vlm", count: 1 },
+        ],
+        primaryOptions: [{ value: "数学与科学", count: 1 }],
+        secondaryOptions: [],
+        tagOptions: [{ name: "Math", count: 1 }],
+        hasActiveFilters: true,
+      },
+    });
+    const selects = wrapper.findAll("select");
+    expect(selects[0]!.text()).toContain("LLM（2）");
+    expect(selects[0]!.text()).toContain("VLM（1）");
+    await selects[0]!.setValue("vlm");
+    expect(wrapper.emitted("update:subject")![0]).toEqual(["vlm"]);
+    await selects[1]!.setValue("数学与科学");
+    expect(wrapper.emitted("update:primary")![0]).toEqual(["数学与科学"]);
+    const reset = wrapper.findAll("button").find((button) => button.text() === "重置筛选")!;
+    expect(reset.attributes("disabled")).toBeUndefined();
+    await reset.trigger("click");
+    expect(wrapper.emitted("reset")).toHaveLength(1);
   });
 });
 

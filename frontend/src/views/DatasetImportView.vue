@@ -2,7 +2,7 @@
 import { computed, onMounted, ref, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { ApiError } from "../api/client";
-import { catalogApi, importsApi } from "../api/datasets";
+import { catalogApi, datasetsApi, importsApi } from "../api/datasets";
 import type { BenchmarkCatalogDetail, BenchmarkCatalogItem, DatasetImportItem } from "../api/types";
 import BenchmarkCatalogPicker from "../components/BenchmarkCatalogPicker.vue";
 import ConfirmActionPanel from "../components/ConfirmActionPanel.vue";
@@ -47,8 +47,30 @@ const selected = ref<BenchmarkCatalogDetail | null>(null);
 const description = ref("");
 const tagsText = ref("");
 const submitting = ref(false);
+const saving = ref(false);
 const formError = ref<string | null>(null);
 const formNotice = ref<string | null>(null);
+const draftLoaded = ref(false);
+
+// 未引入的 benchmark 没有数据库记录，编辑结果以浏览器本地草稿保存
+const IMPORT_DRAFTS_KEY = "openeval:import-drafts";
+
+type ImportDraft = { description: string; tags: string[] };
+
+function loadImportDrafts(): Record<string, ImportDraft> {
+  const raw = localStorage.getItem(IMPORT_DRAFTS_KEY);
+  return raw ? (JSON.parse(raw) as Record<string, ImportDraft>) : {};
+}
+
+function writeImportDraft(benchmarkName: string, draft: ImportDraft | null): void {
+  const drafts = loadImportDrafts();
+  if (draft === null) {
+    delete drafts[benchmarkName];
+  } else {
+    drafts[benchmarkName] = draft;
+  }
+  localStorage.setItem(IMPORT_DRAFTS_KEY, JSON.stringify(drafts));
+}
 
 async function loadCatalog(): Promise<void> {
   catalog.value = (await catalogApi.list()).items;
@@ -58,10 +80,54 @@ async function select(benchmarkName: string): Promise<void> {
   selectedName.value = benchmarkName;
   formError.value = null;
   formNotice.value = null;
+  draftLoaded.value = false;
   const detail = await catalogApi.get(benchmarkName);
   selected.value = detail;
-  description.value = detail.description;
-  tagsText.value = detail.tags.join(", ");
+  if (detail.dataset) {
+    // 已引入的显示数据集记录中的当前值，保存也写回这条记录
+    const dataset = await datasetsApi.get(detail.dataset.id);
+    description.value = dataset.description;
+    tagsText.value = dataset.tags.join(", ");
+    return;
+  }
+  const draft = loadImportDrafts()[benchmarkName];
+  if (draft) {
+    description.value = draft.description;
+    tagsText.value = draft.tags.join(", ");
+    draftLoaded.value = true;
+  } else {
+    description.value = detail.description;
+    tagsText.value = detail.tags.join(", ");
+  }
+}
+
+async function save(): Promise<void> {
+  if (!selected.value) {
+    return;
+  }
+  if (!selected.value.dataset) {
+    writeImportDraft(selected.value.benchmark_name, {
+      description: description.value,
+      tags: normalizeTagsText(tagsText.value),
+    });
+    draftLoaded.value = true;
+    formNotice.value = `已保存 ${selected.value.pretty_name} 的本地草稿，开始引入时会使用这些内容。`;
+    return;
+  }
+  saving.value = true;
+  formError.value = null;
+  try {
+    const updated = await datasetsApi.update(selected.value.dataset.id, {
+      description: description.value,
+      tags: normalizeTagsText(tagsText.value),
+    });
+    formNotice.value = `已保存 ${updated.pretty_name} 的简介与 Tag。`;
+    await loadCatalog();
+  } catch (exc) {
+    formError.value = exc instanceof ApiError ? `${exc.message}（${exc.code}）` : String(exc);
+  } finally {
+    saving.value = false;
+  }
 }
 
 async function submit(): Promise<void> {
@@ -77,6 +143,9 @@ async function submit(): Promise<void> {
       description: description.value,
       tags: normalizeTagsText(tagsText.value),
     });
+    if (!selected.value.dataset) {
+      writeImportDraft(selected.value.benchmark_name, null);
+    }
     formNotice.value = `已创建 ${selected.value.pretty_name} 的引入任务，可在“引入任务列表”查看状态。`;
     await loadCatalog();
     pageTab.value = "tasks";
@@ -84,6 +153,59 @@ async function submit(): Promise<void> {
     formError.value = exc instanceof ApiError ? `${exc.message}（${exc.code}）` : String(exc);
   } finally {
     submitting.value = false;
+  }
+}
+
+// 批量引入：逐个创建引入任务；已引入的重新引入并替换现有数据
+const pendingBatch = ref<string[] | null>(null);
+const batchBusy = ref(false);
+
+const batchSummary = computed(() => {
+  const names = pendingBatch.value ?? [];
+  const byName = new Map(catalog.value.map((item) => [item.benchmark_name, item]));
+  const reimport = names.filter((name) => byName.get(name)?.dataset).length;
+  return { total: names.length, reimport };
+});
+
+function onBatch(names: string[]): void {
+  if (names.length === 0) {
+    return;
+  }
+  pendingBatch.value = names;
+}
+
+async function confirmBatch(): Promise<void> {
+  const names = pendingBatch.value ?? [];
+  if (names.length === 0) {
+    return;
+  }
+  batchBusy.value = true;
+  const failures: string[] = [];
+  let created = 0;
+  for (const name of names) {
+    const item = catalog.value.find((entry) => entry.benchmark_name === name);
+    const draft = item?.dataset ? null : loadImportDrafts()[name];
+    try {
+      await importsApi.create(
+        draft ? { benchmark_name: name, description: draft.description, tags: draft.tags } : { benchmark_name: name },
+      );
+      if (draft) {
+        writeImportDraft(name, null);
+      }
+      created += 1;
+    } catch (exc) {
+      const reason = exc instanceof ApiError ? `${exc.message}（${exc.code}）` : String(exc);
+      failures.push(`${item?.pretty_name ?? name}：${reason}`);
+    }
+  }
+  batchBusy.value = false;
+  pendingBatch.value = null;
+  await loadCatalog();
+  if (failures.length === 0) {
+    formNotice.value = `已创建 ${created} 个引入任务，可在“引入任务列表”查看状态。`;
+    pageTab.value = "tasks";
+  } else {
+    formError.value = `成功创建 ${created} 个，失败 ${failures.length} 个：${failures.join("；")}`;
   }
 }
 
@@ -175,6 +297,16 @@ onMounted(async () => {
   <Tabs v-model="pageTab" :tabs="PAGE_TABS" label="引入页面" />
 
   <section v-show="pageTab === 'import'" role="tabpanel" aria-label="引入">
+    <ConfirmActionPanel
+      v-if="pendingBatch"
+      action-label="批量引入"
+      subject=""
+      :target-name="`已选 ${batchSummary.total} 个评估集`"
+      :target-id="batchSummary.reimport > 0 ? `其中 ${batchSummary.reimport} 个将重新引入并替换现有数据` : '全部为首次引入'"
+      :busy="batchBusy"
+      @confirm="confirmBatch"
+      @dismiss="pendingBatch = null"
+    />
     <div class="card">
       <div class="source-tabs">
         <Tabs v-model="sourceTab" :tabs="SOURCE_TABS" label="数据来源" />
@@ -182,8 +314,8 @@ onMounted(async () => {
       <div class="import-layout">
         <div class="form-section">
           <h2>选择 benchmark</h2>
-          <p>列表来自 EvalScope 登记的全部 LLM benchmark，灰色项不支持快照方式引入；能否发起评估在评估集管理中设置。</p>
-          <BenchmarkCatalogPicker :items="catalog" :selected="selectedName" @select="select" />
+          <p>列表来自 EvalScope 登记的全部 LLM benchmark，灰色项不支持快照方式引入，勾选多个可批量引入；能否发起评估在评估集管理中设置。</p>
+          <BenchmarkCatalogPicker :items="catalog" :selected="selectedName" @select="select" @batch="onBatch" />
         </div>
         <form class="form-section" @submit.prevent="submit">
           <h2>引入信息</h2>
@@ -211,8 +343,9 @@ onMounted(async () => {
               <div><dt>额外依赖</dt><dd>{{ selected.pip_requirements.length ? selected.pip_requirements.join(", ") : "无" }}</dd></div>
             </dl>
             <p v-if="selected.dataset" class="notice warning" style="margin-top: 14px">
-              该 benchmark 已经引入（{{ DATASET_STATUS_LABELS[selected.dataset.status].label }}），再次引入会用新的快照替换现有数据。
+              该 benchmark 已有引入记录（{{ DATASET_STATUS_LABELS[selected.dataset.status].label }}），再次引入会用新的快照替换现有数据。
             </p>
+            <p v-if="draftLoaded" class="notice" style="margin-top: 14px">已载入本地保存的草稿，保存按钮会更新草稿。</p>
             <div class="form-grid" style="margin-top: 18px">
               <div class="field span-two">
                 <label for="import-description">简介</label>
@@ -227,8 +360,12 @@ onMounted(async () => {
             </div>
           </template>
           <p v-if="formError" class="notice warning" style="margin-top: 14px">{{ formError }}</p>
+          <p v-if="formNotice && pageTab === 'import'" class="notice success" style="margin-top: 14px">{{ formNotice }}</p>
           <div class="footer-actions">
             <RouterLink class="button" to="/datasets">取消</RouterLink>
+            <button class="button" type="button" :disabled="!selected || saving || submitting" @click="save">
+              {{ selected?.dataset ? "保存" : "保存草稿" }}
+            </button>
             <button class="button primary" type="submit" :disabled="!selected || submitting">开始引入</button>
           </div>
         </form>

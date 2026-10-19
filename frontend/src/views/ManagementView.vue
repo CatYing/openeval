@@ -110,6 +110,94 @@ const counts = computed(() => ({
   imported: benchmarks.value.filter((item) => item.dataset?.status === "ready").length,
 }));
 
+// 批量允许 / 取消允许评估；允许要求满足开放条件，取消允许任意已允许的行都可以
+const checkedNames = ref<Set<string>>(new Set());
+const batchBusy = ref(false);
+const batchNotice = ref<string | null>(null);
+const batchFailed = ref(false);
+const pendingBatchAction = ref<"enable" | "disable" | null>(null);
+
+function rowCheckable(item: BenchmarkManagementItem): boolean {
+  return item.can_enable || item.settings.enabled;
+}
+
+function checkboxTitle(item: BenchmarkManagementItem): string {
+  return rowCheckable(item) ? "" : `缺少配置：${item.enable_blockers.join("；")}`;
+}
+
+function toggleCheck(item: BenchmarkManagementItem): void {
+  const next = new Set(checkedNames.value);
+  if (next.has(item.name)) {
+    next.delete(item.name);
+  } else {
+    next.add(item.name);
+  }
+  checkedNames.value = next;
+}
+
+const checkableRows = computed(() => benchmarks.value.filter(rowCheckable));
+const visibleCheckedCount = computed(() => benchmarks.value.filter((item) => checkedNames.value.has(item.name)).length);
+const allChecked = computed(
+  () => checkableRows.value.length > 0 && checkableRows.value.every((item) => checkedNames.value.has(item.name)),
+);
+const someChecked = computed(() => checkableRows.value.some((item) => checkedNames.value.has(item.name)));
+
+function toggleAll(): void {
+  const next = new Set(checkedNames.value);
+  if (allChecked.value) {
+    for (const item of checkableRows.value) {
+      next.delete(item.name);
+    }
+  } else {
+    for (const item of checkableRows.value) {
+      next.add(item.name);
+    }
+  }
+  checkedNames.value = next;
+}
+
+const enableTargets = computed(() =>
+  benchmarks.value.filter((item) => checkedNames.value.has(item.name) && item.can_enable && !item.settings.enabled),
+);
+const disableTargets = computed(() =>
+  benchmarks.value.filter((item) => checkedNames.value.has(item.name) && item.settings.enabled),
+);
+const batchTargets = computed(() =>
+  pendingBatchAction.value === "enable" ? enableTargets.value : disableTargets.value,
+);
+
+function askBatch(action: "enable" | "disable"): void {
+  if ((action === "enable" ? enableTargets.value : disableTargets.value).length === 0) {
+    return;
+  }
+  pendingBatchAction.value = action;
+}
+
+async function runBatch(): Promise<void> {
+  const action = pendingBatchAction.value;
+  if (!action) {
+    return;
+  }
+  const targets = action === "enable" ? enableTargets.value : disableTargets.value;
+  batchBusy.value = true;
+  const failures: string[] = [];
+  for (const item of targets) {
+    try {
+      await managementApi.updateSettings(item.name, { enabled: action === "enable" });
+    } catch (exc) {
+      failures.push(`${item.pretty_name}：${errorText(exc)}`);
+    }
+  }
+  batchBusy.value = false;
+  pendingBatchAction.value = null;
+  checkedNames.value = new Set();
+  await loadBenchmarks();
+  batchFailed.value = failures.length > 0;
+  batchNotice.value = failures.length
+    ? `已处理 ${targets.length - failures.length} 个，失败 ${failures.length} 个：${failures.join("；")}`
+    : `已${action === "enable" ? "允许" : "取消允许"} ${targets.length} 个评估集。`;
+}
+
 // 裁判模型 Tab
 const judges = ref<JudgeProfile[]>([]);
 const judgeEditing = ref<JudgeProfile | null>(null);
@@ -304,11 +392,55 @@ onMounted(async () => {
       EvalScope {{ evalscopeVersion || "—" }} · 共 {{ counts.total }} 个 LLM 评估集，已允许评估 {{ counts.enabled }} 个，已引入 {{ counts.imported }} 个
     </p>
     <p v-if="listError" class="notice warning">{{ listError }}</p>
+    <div class="manage-batch">
+      <span class="muted">当前列表已选 {{ visibleCheckedCount }} 个</span>
+      <div class="inline-actions">
+        <button
+          class="button small"
+          type="button"
+          :disabled="batchBusy || enableTargets.length === 0"
+          @click="askBatch('enable')"
+        >
+          批量允许评估（{{ enableTargets.length }}）
+        </button>
+        <button
+          class="button small"
+          type="button"
+          :disabled="batchBusy || disableTargets.length === 0"
+          @click="askBatch('disable')"
+        >
+          批量取消允许（{{ disableTargets.length }}）
+        </button>
+      </div>
+    </div>
+    <p v-if="batchNotice" class="notice" :class="batchFailed ? 'warning' : 'success'" style="margin-bottom: 14px">
+      {{ batchNotice }}
+    </p>
+    <ConfirmActionPanel
+      v-if="pendingBatchAction"
+      :action-label="pendingBatchAction === 'enable' ? '批量允许评估' : '批量取消允许'"
+      subject=""
+      :target-name="`选中的 ${batchTargets.length} 个评估集`"
+      :target-id="batchTargets.map((item) => item.pretty_name).join('、')"
+      :busy="batchBusy"
+      @confirm="runBatch"
+      @dismiss="pendingBatchAction = null"
+    />
     <div class="manage-layout">
       <div class="table-wrap" tabindex="0" aria-label="评估集列表">
         <table>
           <thead>
             <tr>
+              <th class="check-col">
+                <input
+                  type="checkbox"
+                  aria-label="全选可操作行"
+                  :checked="allChecked"
+                  :indeterminate.prop="someChecked && !allChecked"
+                  :disabled="checkableRows.length === 0"
+                  @change="toggleAll"
+                />
+              </th>
               <th>评估集</th>
               <th>样本数</th>
               <th>要求</th>
@@ -318,7 +450,7 @@ onMounted(async () => {
             </tr>
           </thead>
           <tbody>
-            <tr v-if="benchmarks.length === 0"><td colspan="6" class="muted">没有匹配的评估集。</td></tr>
+            <tr v-if="benchmarks.length === 0"><td colspan="7" class="muted">没有匹配的评估集。</td></tr>
             <tr
               v-for="item in benchmarks"
               :key="item.name"
@@ -327,6 +459,17 @@ onMounted(async () => {
               :data-benchmark="item.name"
               @click="select(item.name)"
             >
+              <td class="check-col">
+                <input
+                  type="checkbox"
+                  :aria-label="`选择 ${item.pretty_name}`"
+                  :checked="checkedNames.has(item.name)"
+                  :disabled="!rowCheckable(item)"
+                  :title="checkboxTitle(item)"
+                  @click.stop
+                  @change="toggleCheck(item)"
+                />
+              </td>
               <td>
                 <strong>{{ item.pretty_name }}</strong>
                 <span class="table-subtitle">{{ item.name }}<template v-if="item.tags.length"> · {{ item.tags.join(", ") }}</template></span>
@@ -487,16 +630,49 @@ onMounted(async () => {
 .manage-row.active td {
   background: var(--primary-soft);
 }
+/* 左侧列表与右侧配置面板各自独立滚动，避免面板底部只能靠滚完整张列表才能看到 */
+.manage-layout .table-wrap {
+  max-height: max(360px, calc(100vh - 320px));
+  overflow-y: auto;
+}
 .manage-panel {
   position: sticky;
   top: 16px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}
+.manage-batch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.check-col {
+  width: 40px;
+}
+.check-col input[type="checkbox"] {
+  width: 16px;
+  min-height: 16px;
+  margin: 0;
 }
 @media (max-width: 1200px) {
   .manage-layout {
     grid-template-columns: 1fr;
   }
+  .manage-layout .table-wrap {
+    max-height: none;
+    overflow-y: visible;
+  }
   .manage-panel {
     position: static;
+    max-height: none;
+    overflow-y: visible;
   }
 }
 </style>

@@ -20,7 +20,7 @@ export const IMPORT_STATUS_LABELS: Record<ImportStatus, { label: string; tone: S
 
 export const DATASET_STATUS_LABELS: Record<DatasetStatus, { label: string; tone: StatusTone }> = {
   importing: { label: "引入中", tone: "running" },
-  ready: { label: "可用于评估", tone: "success" },
+  ready: { label: "已引入", tone: "success" },
   failed: { label: "引入失败", tone: "failed" },
 };
 
@@ -37,6 +37,18 @@ export const HUB_LABELS: Record<string, string> = {
   huggingface: "Hugging Face",
   local: "本地",
 };
+
+// 评测对象：evalscope adapter 类别，值为 llm / vlm / agent / aigc
+export const SUBJECT_LABELS: Record<string, string> = {
+  llm: "LLM",
+  vlm: "VLM",
+  agent: "Agent",
+  aigc: "AIGC",
+};
+
+export function subjectLabel(value: string): string {
+  return SUBJECT_LABELS[value] ?? value;
+}
 
 export function hubLabel(hub: string): string {
   return HUB_LABELS[hub] ?? hub;

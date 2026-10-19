@@ -18,7 +18,7 @@ def _item(resolved: ResolvedBenchmark) -> dict:
     return {
         "benchmark_name": entry.name,
         "pretty_name": entry.pretty_name,
-        "category": "llm",
+        "category": entry.category,
         "tags": entry.tags,
         "dataset_id": entry.dataset_id,
         "eval_split": entry.eval_split,

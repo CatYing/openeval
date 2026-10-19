@@ -8,6 +8,7 @@ from typing import Any
 class BenchmarkCatalogEntry:
     name: str
     pretty_name: str
+    category: str
     description: str
     tags: list[str]
     dataset_id: str

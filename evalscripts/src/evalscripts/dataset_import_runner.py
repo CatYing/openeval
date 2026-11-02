@@ -1,5 +1,7 @@
 import logging
 import os
+import threading
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -54,6 +56,62 @@ class StageTracker:
 
 
 SNAPSHOT_COMMON_PATTERNS = ["*.json", "*.jsonl", "*.md", "*.txt", "*.yaml", "*.yml", "*.py"]
+
+
+def format_size(size_bytes: float) -> str:
+    if size_bytes >= 1024 * 1024 * 1024:
+        return f"{size_bytes / 1024 / 1024 / 1024:.2f} GB"
+    if size_bytes >= 1024 * 1024:
+        return f"{size_bytes / 1024 / 1024:.1f} MB"
+    return f"{size_bytes / 1024:.0f} KB"
+
+
+class SnapshotDownloadMonitor:
+    # 下载库只在终端打印进度条，UI 日志看不到；改为定期扫描快照缓存目录，
+    # 把已下载文件数、字节数与速度上报到引入日志
+    def __init__(self, callback: CallbackClient, cache_dir: Path, interval_seconds: float = 30.0) -> None:
+        self._callback = callback
+        self._cache_dir = cache_dir
+        self._interval = interval_seconds
+        self._stop = threading.Event()
+        self._thread: threading.Thread | None = None
+        self._last_bytes = 0
+        self._last_time = 0.0
+
+    def start(self) -> None:
+        # 先记录起始规模，让第一次上报就能算出速度
+        self._last_bytes = self._scan()[1]
+        self._last_time = time.monotonic()
+        self._thread = threading.Thread(target=self._run, name="snapshot-download-monitor", daemon=True)
+        self._thread.start()
+
+    def _scan(self) -> tuple[int, int]:
+        # 含下载库的临时文件，正在写入的字节也计入下载量
+        file_count = 0
+        total_bytes = 0
+        for path in self._cache_dir.rglob("*"):
+            if path.is_file():
+                file_count += 1
+                total_bytes += path.stat().st_size
+        return file_count, total_bytes
+
+    def _run(self) -> None:
+        while not self._stop.wait(self._interval):
+            file_count, total_bytes = self._scan()
+            now = time.monotonic()
+            speed = (total_bytes - self._last_bytes) / max(now - self._last_time, 1e-6)
+            message = f"下载中：已下载 {file_count} 个文件、{format_size(total_bytes)}，速度 {format_size(speed)}/s"
+            self._callback.log("info", message, "downloading")
+            # 上报整数 MB；字节数超过数据库整型上限的快照会溢出
+            self._callback.progress("downloading", round(total_bytes / 1024 / 1024), None, "MB")
+            self._last_bytes = total_bytes
+            self._last_time = now
+
+    def stop(self) -> None:
+        self._stop.set()
+        if self._thread is not None:
+            self._thread.join()
+            self._thread = None
 
 
 @dataclass(frozen=True)
@@ -165,14 +223,21 @@ def run_import(env: RunnerEnv, callback: CallbackClient, stages: StageTracker) -
         allow_patterns = snapshot_file_patterns(subset_list, list(adapter.subset_list))
         if allow_patterns:
             stages.log(f"只下载选定 subset 的文件：{', '.join(subset_list)}")
-    snapshot_root = Path(
-        download_dataset_snapshot(
-            source_dataset_id,
-            data_source=dataset_hub,
-            cache_dir=str(env.work_dir / "snapshot"),
-            allow_file_pattern=allow_patterns,
+    snapshot_cache_dir = env.work_dir / "snapshot"
+    monitor = SnapshotDownloadMonitor(callback, snapshot_cache_dir)
+    monitor.start()
+    try:
+        snapshot_root = Path(
+            download_dataset_snapshot(
+                source_dataset_id,
+                data_source=dataset_hub,
+                cache_dir=str(snapshot_cache_dir),
+                allow_file_pattern=allow_patterns,
+            )
         )
-    )
+    finally:
+        # 下载线程停掉之后再继续上报，保证事件序号始终单线程递增
+        monitor.stop()
     stages.log(f"下载完成，目录 {snapshot_root}")
     if fixup is not None:
         declared = apply_snapshot_fixup(benchmark_name, snapshot_root)

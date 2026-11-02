@@ -55,7 +55,7 @@ def test_management_list_and_detail(client: TestClient, session: Session) -> Non
     dataset = make_ready_dataset(session, "aime26")
     page = client.get("/api/v1/benchmarks").json()
     assert page["evalscope_version"] == "1.11.0"
-    assert len(page["items"]) == 233
+    assert len(page["items"]) == 221
     by_name = {item["name"]: item for item in page["items"]}
     assert [item["name"] for item in page["items"][:5]] == ["aime26", "gpqa_diamond", "hmmt26", "ifbench", "ifeval"]
     aime = by_name["aime26"]
@@ -72,7 +72,7 @@ def test_management_list_and_detail(client: TestClient, session: Session) -> Non
     assert "scicode" not in by_name
 
     judge_only = client.get("/api/v1/benchmarks", params={"scoring": "judge_only"}).json()["items"]
-    assert len(judge_only) == 23
+    assert len(judge_only) == 22
     sandbox_required = client.get("/api/v1/benchmarks", params={"sandbox": "required"}).json()["items"]
     assert {item["name"] for item in sandbox_required} >= {"mbpp", "mbpp_plus", "bigcodebench"}
     enabled = client.get("/api/v1/benchmarks", params={"enabled": "true"}).json()["items"]

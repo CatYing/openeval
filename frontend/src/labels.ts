@@ -38,12 +38,11 @@ export const HUB_LABELS: Record<string, string> = {
   local: "本地",
 };
 
-// 评测对象：evalscope adapter 类别，值为 llm / vlm / agent / aigc
+// 评测对象：evalscope adapter 类别，值为 llm / vlm / agent
 export const SUBJECT_LABELS: Record<string, string> = {
   llm: "LLM",
   vlm: "VLM",
   agent: "Agent",
-  aigc: "AIGC",
 };
 
 export function subjectLabel(value: string): string {

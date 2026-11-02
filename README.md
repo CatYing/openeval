@@ -12,7 +12,7 @@
 
 ## 数据集引入流程
 
-1. 页面从 `GET /api/v1/evalscope/benchmarks` 读取目录里的全部 benchmark（llm / vlm / agent / aigc 四类，用 `category` 字段区分，「全部评估集」页按评测对象筛选与展示），凡是能用快照方式引入的都可以引入（swe 系列显示不能引入的原因）；能否用于发起评估由评估集管理单独控制，「全部评估集」把允许评估的排在前面，未允许的用浅色显示，`GET /api/v1/datasets` 支持 `evaluation_enabled` 筛选。
+1. 页面从 `GET /api/v1/evalscope/benchmarks` 读取目录里的全部 benchmark（llm / vlm / agent 三类，用 `category` 字段区分，「全部评估集」页按评测对象筛选与展示），凡是能用快照方式引入的都可以引入（swe 系列显示不能引入的原因）；能否用于发起评估由评估集管理单独控制，「全部评估集」把允许评估的排在前面，未允许的用浅色显示，`GET /api/v1/datasets` 支持 `evaluation_enabled` 筛选。
 2. `POST /api/v1/dataset-imports` 创建数据集记录与引入任务，并在 Kubernetes 中创建 Job。
 3. Job 里的 runner 用 EvalScope 的 `download_dataset_snapshot` 下载快照，用对应 adapter 从本地快照加载并统计，把快照与 `manifest.json` 上传到对象存储的 `datasets/{dataset_id}/imports/{import_id}/` 前缀。
 4. runner 通过 `POST /internal/v1/dataset-imports/{import_id}/events` 回传进度、日志与完成结果，鉴权使用请求头 `X-Runner-Callback-Token`。
@@ -43,7 +43,7 @@
 
 ## 评估集管理
 
-`evalscripts/catalog/evalscope_llm_benchmarks.json` 是平台支持的评估集目录，由 `make catalog-export` 从 EvalScope 注册表与源码导出（共 233 个，llm 127 / vlm 69 / agent 31 / aigc 6，`category` 字段区分；无法用快照方式引入或运行环境不满足的 14 个在导出脚本的 `EXCLUDED_BENCHMARKS` 里直接排除，swe 系列保留在目录里并标注原因），简介取 evalscope 自带的中文说明（去掉标题），标签按 `TAG_LABELS` 映射成中文；每条记录登记信息、判分方式（`scoring_policy`）、沙箱要求（`sandbox_mode`）、额外 pip 依赖、NLTK 数据、`extra_params` 定义，以及不能用快照方式引入的原因（`snapshot_compatible` 与 `limitation`）。后端通过 `BENCHMARK_CATALOG_PATH` 读取该文件，并与数据库中的开放状态、默认配置合并。
+`evalscripts/catalog/evalscope_llm_benchmarks.json` 是平台支持的评估集目录，由 `make catalog-export` 从 EvalScope 注册表与源码导出（共 221 个，llm 127 / vlm 67 / agent 27，`category` 字段区分；aigc 类 5 个 benchmark 里 4 个共享 T2V-Eval-Prompts 仓库无法快照引入，整类在导出脚本的 `EXCLUDED_CATEGORIES` 里排除；无法用快照方式引入或运行环境不满足的 21 个在 `EXCLUDED_BENCHMARKS` 里直接排除，swe 系列、dataset_id 指向 GitHub 仓库或为占位符、仓库文件命名与加载器约定不符的共 10 个保留在目录里并标注原因），简介取 evalscope 自带的中文说明（去掉标题），标签按 `TAG_LABELS` 映射成中文；每条记录登记信息、判分方式（`scoring_policy`）、沙箱要求（`sandbox_mode`）、额外 pip 依赖、NLTK 数据、`extra_params` 定义，以及不能用快照方式引入的原因（`snapshot_compatible` 与 `limitation`）。后端通过 `BENCHMARK_CATALOG_PATH` 读取该文件，并与数据库中的开放状态、默认配置合并。
 
 页面「评估集管理」（`/datasets/manage`）有三个 Tab：
 

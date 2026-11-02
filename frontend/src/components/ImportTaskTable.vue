@@ -24,6 +24,10 @@ function progressText(item: DatasetImportItem): string {
   if (item.progress && item.progress.total) {
     return `${stage} ${item.progress.processed} / ${item.progress.total}${item.progress.unit ? ` ${item.progress.unit}` : ""}`;
   }
+  // 下载阶段没有总量可对照，只显示已下载规模
+  if (item.progress?.processed && item.progress.unit) {
+    return `${stage} ${item.progress.processed} ${item.progress.unit}`;
+  }
   return stage;
 }
 

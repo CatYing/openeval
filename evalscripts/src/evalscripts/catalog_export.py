@@ -67,6 +67,13 @@ KNOWN_LIMITATIONS: dict[str, str] = {
     "swe_bench_verified": "需要第二个 oracle 数据集与逐样本 Docker 镜像",
     "swe_bench_lite": "需要第二个 oracle 数据集与逐样本 Docker 镜像",
     "swe_bench_verified_mini": "需要第二个 oracle 数据集与逐样本 Docker 镜像",
+    "general_fc": "数据仓库仅含 test.jsonl，与加载器要求的 {subset}_{split} 命名不符",
+    "skillsbench": "任务从本地 tasks_dir 加载，未提供 ModelScope 数据集仓库",
+    "kimi_verifier": "样本在运行时合成，dataset_id 仅为占位符",
+    "bfcl_v4": "dataset_id 指向 GitHub 仓库，无法从 ModelScope 快照引入",
+    "miniwob": "dataset_id 指向 GitHub 仓库，无法从 ModelScope 快照引入",
+    "tau_bench": "dataset_id 指向 GitHub 仓库，无法从 ModelScope 快照引入",
+    "toolathlon": "dataset_id 指向 GitHub 仓库，无法从 ModelScope 快照引入",
 }
 
 # 同样无法用快照方式引入、且不纳入平台目录的 benchmark，导出时直接跳过
@@ -79,13 +86,24 @@ EXCLUDED_BENCHMARKS: dict[str, str] = {
     "seed_tts_eval": "被测模型须为 TTS 服务，评分依赖外部 ASR 接口",
     "general_qa": "用户自定义数据集入口，要求本地目录与固定文件命名",
     "general_mcq": "用户自定义数据集入口，要求本地目录与固定文件命名",
+    "general_t2i": "用户自定义数据集入口，dataset_id 为占位符",
+    "general_vmcq": "用户自定义数据集入口，dataset_id 为占位符",
+    "general_vqa": "用户自定义数据集入口，dataset_id 为占位符",
     "perspective_gap_prompt_writing": "强制使用本地文件加载器",
     "perspective_gap_role_assignment": "强制使用本地文件加载器",
     "refcoco": "包含图片数据，评分依赖 pycocoevalcap 与 Java",
     "wmt24pp": "评分需要下载 COMET 与 XLM-RoBERTa 模型权重",
     "drivel_writing": "评分需要下载 roberta-large 模型权重",
     "automation_bench": "运行环境要求 Python 3.13+，当前 runner 镜像为 Python 3.11",
+    "tau3_bench": "运行环境要求 Python 3.12-3.13，且其 tau2 依赖与 tau2_bench（v0.2.0）版本冲突",
+    "terminal_bench_v2": "依赖 harbor 仅提供 Python 3.12+ 的版本，当前 runner 镜像为 Python 3.11",
+    "terminal_bench_v2_1": "依赖 harbor 仅提供 Python 3.12+ 的版本，当前 runner 镜像为 Python 3.11",
+    "deep_swe": "依赖 datacurve-pier 仅提供 Python 3.12+ 的版本，当前 runner 镜像为 Python 3.11",
 }
+
+# 整类排除的评测对象：AIGC 的 5 个 benchmark 里 4 个共享 T2V-Eval-Prompts 仓库无法快照引入，
+# 剩下的 gedit 单独引入会让评测对象筛选里出现孤零零的 AIGC 选项，因此整类不纳入目录
+EXCLUDED_CATEGORIES = {"aigc"}
 
 LOADER_METHODS = ("load", "load_subset", "load_from_disk", "load_from_remote")
 NLTK_PATTERN = re.compile(r"check_nltk_data\(\s*['\"]([A-Za-z0-9_]+)['\"]")
@@ -173,8 +191,8 @@ def export_catalog() -> dict[str, Any]:
         meta = BENCHMARK_REGISTRY[name]
         adapter_cls = meta.data_adapter
         category = get_category_from_adapter_class(adapter_cls)
-        # llm / vlm / agent / aigc 全部纳入目录，用 category 字段区分
-        if name in EXCLUDED_BENCHMARKS:
+        # llm / vlm / agent 纳入目录，用 category 字段区分；EXCLUDED_CATEGORIES 里的整类跳过
+        if name in EXCLUDED_BENCHMARKS or category in EXCLUDED_CATEGORIES:
             continue
         adapter = get_benchmark(name)
         benchmark_dir = _benchmark_dir(adapter_cls, benchmarks_root)
@@ -252,7 +270,7 @@ def export_catalog() -> dict[str, Any]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="导出 evalscope 的 benchmark 目录（llm / vlm / agent / aigc）")
+    parser = argparse.ArgumentParser(description="导出 evalscope 的 benchmark 目录（llm / vlm / agent）")
     parser.add_argument("--output", required=True, help="输出 JSON 文件路径")
     args = parser.parse_args()
     catalog = export_catalog()

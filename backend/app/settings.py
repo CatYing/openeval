@@ -32,7 +32,7 @@ class Settings(BaseSettings):
     runner_image: str
     runner_s3_secret_name: str
     runner_callback_base_url: str
-    import_job_active_deadline_seconds: int = 3600
+    import_job_active_deadline_seconds: int = 21600
     import_job_watch_interval_seconds: int = 10
 
     benchmark_catalog_path: Path

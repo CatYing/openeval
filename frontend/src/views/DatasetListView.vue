@@ -92,17 +92,26 @@ const enriched = computed<DatasetWithCapability[]>(() =>
   }),
 );
 
+// 默认排序：可发起评估的排在未开放评估前面；组内按已引入、引入中、引入失败的先后，相同条件的保持后端返回顺序
+const STATUS_ORDER: Record<string, number> = { ready: 0, importing: 1, failed: 2 };
+
+function defaultRank(item: DatasetSummary): number {
+  return (item.evaluation_enabled ? 0 : 100) + (STATUS_ORDER[item.status] ?? 3);
+}
+
 const filtered = computed(() =>
-  enriched.value.filter(
-    (item) =>
-      matchesQuery(item) &&
-      matchesTag(item) &&
-      matchesStatus(item) &&
-      matchesEvaluation(item) &&
-      matchesSubject(item) &&
-      matchesPrimary(item) &&
-      matchesSecondary(item),
-  ),
+  enriched.value
+    .filter(
+      (item) =>
+        matchesQuery(item) &&
+        matchesTag(item) &&
+        matchesStatus(item) &&
+        matchesEvaluation(item) &&
+        matchesSubject(item) &&
+        matchesPrimary(item) &&
+        matchesSecondary(item),
+    )
+    .sort((a, b) => defaultRank(a) - defaultRank(b)),
 );
 
 // 每个筛选项的数量按其余筛选条件计算，选中的条件本身不参与
@@ -267,7 +276,7 @@ function firstLine(text: string): string {
         全部评估集
         <span class="result-count">{{ loading ? "…" : `${filtered.length} 个结果` }}</span>
       </h1>
-      <p>查看已经引入的评估集、样本规模与引入状态；允许发起评估的排在前面，浅色的尚未在评估集管理中允许发起评估。</p>
+      <p>查看已经引入的评估集、样本规模与引入状态；可发起评估的排在未开放评估前面，组内按已引入、引入中、引入失败的先后；浅色的尚未在评估集管理中允许发起评估。</p>
     </div>
     <div class="actions">
       <RouterLink class="button" to="/datasets/manage">评估集管理</RouterLink>

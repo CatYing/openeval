@@ -5,21 +5,31 @@ def test_export_catalog_covers_all_categories() -> None:
     catalog = export_catalog()
     assert catalog["evalscope_version"] == "1.11.0"
     entries = {entry["name"]: entry for entry in catalog["benchmarks"]}
-    assert len(entries) == 233
-    # llm / vlm / agent / aigc 四类都在目录里，category 字段区分
+    assert len(entries) == 221
+    # llm / vlm / agent 三类都在目录里，category 字段区分
     assert entries["aime26"]["category"] == "llm"
     assert entries["mmmu"]["category"] == "vlm"
     assert entries["gaia"]["category"] == "agent"
-    assert entries["hpdv2"]["category"] == "aigc"
     # 快照方式装不下、不纳入目录的 benchmark 已排除，swe 系列保留并标记原因
     assert (
         "scicode" not in entries
         and "general_qa" not in entries
+        and "general_t2i" not in entries
         and "needle_haystack" not in entries
         and "automation_bench" not in entries
+        and "tau3_bench" not in entries
+        and "terminal_bench_v2" not in entries
+        and "deep_swe" not in entries
     )
+    # aigc 类整类排除（4 个共享 T2V-Eval-Prompts 仓库无法引入，剩下的 gedit 单独存在显得孤立）
+    assert all(entry["category"] != "aigc" for entry in entries.values())
+    assert "gedit" not in entries and "evalmuse" not in entries
     assert entries["swe_bench_verified"]["snapshot_compatible"] is False
     assert entries["swe_bench_verified"]["limitation"]
+    # dataset_id 为 GitHub URL 或裸名、文件命名不符的 benchmark 保留但标记不支持快照引入
+    for name in ("general_fc", "kimi_verifier", "tau_bench", "toolathlon", "miniwob"):
+        assert entries[name]["snapshot_compatible"] is False
+        assert entries[name]["limitation"]
     # LiveCodeBench 的 subset 互相重叠，默认只取 v6；其它 benchmark 默认全部
     assert entries["live_code_bench"]["default_subsets"] == ["v6"]
     assert "v6" in entries["live_code_bench"]["subset_list"]

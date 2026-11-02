@@ -32,6 +32,9 @@ class Settings(BaseSettings):
     runner_image: str
     runner_s3_secret_name: str
     runner_callback_base_url: str
+    # Linux 上 Docker 不提供 host.docker.internal，由 k8s-setup 探测宿主机网关地址后填入，
+    # 后端据此给 Job 添加 hostAliases，让 Pod 内的 host.docker.internal 指向宿主机
+    runner_host_alias_ip: str = ""
     import_job_active_deadline_seconds: int = 21600
     import_job_watch_interval_seconds: int = 10
 

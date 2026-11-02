@@ -67,27 +67,76 @@
 
 ## 本地配置
 
-复制 `.env.example` 为 `.env`，按本机服务地址填写。本地开发需要：
+在 Linux 上从零搭建按以下顺序执行，命令都在仓库根目录运行。
 
-- Python 3.11（`PYTHON` 变量默认指向 `/opt/anaconda3/envs/agent_sdk/bin/python3.11`）
-- Node.js 与 npm
-- PostgreSQL（默认 `127.0.0.1:54329`，数据库 `workbench_claude`）
-- S3-compatible 对象存储（默认 MinIO `127.0.0.1:19000`，bucket `workbench-claude`）
-- Docker、kind 与 kubectl（默认集群 `kind-evaluation-workbench`，命名空间 `workbench-claude`）
+### 1. 系统依赖
 
-Job 在 kind 中通过 `host.docker.internal` 访问本机的后端（`RUNNER_CALLBACK_BASE_URL`）与 MinIO（`S3_RUNNER_ENDPOINT_URL`）。
+需要 Python 3.11、Node.js 18 及以上、git、Docker、kind、kubectl。执行 `make env-check` 检查，缺失项会给出对应发行版的安装命令。Python 3.11 不在 PATH 的 `python3.11` 位置时，用 `make PYTHON=/path/to/python3.11 backend-venv` 指定解释器。
+
+### 2. 配置文件
+
+```bash
+cp .env.example .env
+```
+
+按本机服务地址修改 `DATABASE_URL`、`S3_ENDPOINT_URL`、`S3_ACCESS_KEY_ID`、`S3_SECRET_ACCESS_KEY`、`S3_BUCKET`。`KUBERNETES_CONTEXT` 要与 kind 集群名对应，格式为 `kind-<集群名>`，默认集群名 `kind-evaluation-workbench` 对应 `kind-kind-evaluation-workbench`。
+
+### 3. 数据库与对象存储
+
+需要已经运行的 PostgreSQL（默认 `127.0.0.1:54329`，数据库 `workbench_claude`）与 S3 兼容对象存储（默认 MinIO `127.0.0.1:19000`，bucket `workbench-claude`）。
+
+MinIO 必须监听 `0.0.0.0`（例如 `minio server --address :19000`），kind 里的 Job 通过宿主机网关地址访问它；只监听 `127.0.0.1` 时 Pod 无法连接。
+
+### 4. 安装依赖
+
+```bash
+make backend-venv
+make evalscripts-venv
+make frontend-install
+```
+
+`make evalscripts-venv` 会安装 evalscope 的全部 extras 与三个 git 依赖，其中 Polygon3 需要编译工具链，Debian/Ubuntu 上先安装 `build-essential`，RHEL 系安装 `gcc gcc-c++ make`。git 依赖经 `GITHUB_PROXY` 加速，网络可达时用 `make GITHUB_PROXY= evalscripts-venv` 直连。
+
+### 5. 初始化数据库与对象存储
+
+```bash
+make local-setup
+make backend-migrate
+```
+
+### 6. kind 集群与 runner 镜像
+
+```bash
+kind create cluster --name kind-evaluation-workbench
+make runner-image
+make k8s-setup
+```
+
+`make k8s-setup` 创建命名空间与对象存储 Secret，并从 kind 控制平面容器读取宿主机网关地址写入 `.env` 的 `RUNNER_HOST_ALIAS_IP`。后端创建 Job 时把这个地址作为 `host.docker.internal` 的 hostAliases，Pod 内的回调与对象存储地址都按 `host.docker.internal` 访问宿主机。修改 `.env` 后需要重启后端。
+
+如果 Job 报连接被拒绝而宿主机上服务正常，检查宿主机防火墙是否允许来自 kind 网段（默认 `172.18.0.0/16`）访问 8010 与 19000 端口。
+
+### 7. 启动
+
+```bash
+make backend-run
+make frontend-run
+```
+
+后端监听 `http://127.0.0.1:8010`，前端开发服务器监听 `http://127.0.0.1:5183` 并把 `/api` 代理到后端。
 
 ## 命令
 
 运行 `make help` 查看全部命令。
 
+- `make env-check`：检查系统依赖，缺失项给出对应发行版的安装命令。
 - `make backend-venv`、`make evalscripts-venv`、`make frontend-install`：安装依赖。
 - `make local-setup`：创建 `.env` 中的数据库与 bucket。
 - `make backend-migrate`：执行数据库迁移。
 - `make backend-run`：启动后端（`http://127.0.0.1:8010`）。
 - `make frontend-run`：启动前端开发服务器（`http://127.0.0.1:5183`，`/api` 代理到后端）。
 - `make runner-image`：构建 runner 镜像并加载到 kind。
-- `make k8s-setup`：创建命名空间与对象存储 Secret。
+- `make k8s-setup`：创建命名空间与对象存储 Secret，并探测宿主机网关地址写入 `.env`。
 - `make backend-check`、`make evalscripts-check`、`make frontend-check`、`make check`：代码检查与测试。后端测试使用真实的 PostgreSQL 与 MinIO，名称为 `.env` 中的数据库名加 `_test`、bucket 名加 `-test`。
 - `make catalog-export`：重新导出评估集目录 JSON。
 - `make sandbox-server`：在本机启动 ms-enclave 沙箱服务。

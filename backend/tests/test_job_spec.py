@@ -15,3 +15,18 @@ def test_evaluation_job_deadline_follows_settings(settings: Settings) -> None:
     unlimited = JobManager(settings.model_copy(update={"evaluation_job_active_deadline_seconds": 0}))
     job = unlimited.build_evaluation_job(uuid.uuid4(), "evaluation-spec", "token", ["eval-task-x"])
     assert job.spec.active_deadline_seconds is None
+
+
+def test_job_host_alias_follows_settings(settings: Settings) -> None:
+    # 未配置宿主机网关地址时不加 hostAliases，Pod 直接使用 Docker 自带的 host.docker.internal
+    job = JobManager(settings.model_copy(update={"runner_host_alias_ip": ""})).build_import_job(
+        uuid.uuid4(), "dataset-import-spec", "token"
+    )
+    assert job.spec.template.spec.host_aliases is None
+
+    configured = JobManager(settings.model_copy(update={"runner_host_alias_ip": "172.18.0.1"}))
+    job = configured.build_import_job(uuid.uuid4(), "dataset-import-spec", "token")
+    aliases = job.spec.template.spec.host_aliases
+    assert len(aliases) == 1
+    assert aliases[0].ip == "172.18.0.1"
+    assert aliases[0].hostnames == ["host.docker.internal"]

@@ -11,6 +11,7 @@ JobState = Literal["active", "succeeded", "failed", "missing"]
 JOB_NAME_LABEL = "app.kubernetes.io/name"
 IMPORT_ID_LABEL = "workbench/import-id"
 ATTEMPT_ID_LABEL = "workbench/attempt-id"
+HOST_DOCKER_INTERNAL = "host.docker.internal"
 
 
 def job_name_for_import(import_id: uuid.UUID) -> str:
@@ -72,6 +73,11 @@ class JobManager:
             restart_policy="Never",
             containers=[container],
             volumes=[client.V1Volume(name="work", empty_dir=client.V1EmptyDirVolumeSource())],
+            host_aliases=(
+                [client.V1HostAlias(ip=settings.runner_host_alias_ip, hostnames=[HOST_DOCKER_INTERNAL])]
+                if settings.runner_host_alias_ip
+                else None
+            ),
         )
         return client.V1Job(
             api_version="batch/v1",

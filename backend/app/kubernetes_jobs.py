@@ -74,8 +74,8 @@ class JobManager:
             containers=[container],
             volumes=[client.V1Volume(name="work", empty_dir=client.V1EmptyDirVolumeSource())],
             host_aliases=(
-                [client.V1HostAlias(ip=settings.runner_host_alias_ip, hostnames=[HOST_DOCKER_INTERNAL])]
-                if settings.runner_host_alias_ip
+                [client.V1HostAlias(ip=settings.runner_host_alias, hostnames=[HOST_DOCKER_INTERNAL])]
+                if settings.runner_host_alias
                 else None
             ),
         )

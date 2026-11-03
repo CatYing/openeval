@@ -17,8 +17,8 @@ const editing = computed(() => Boolean(props.taskId));
 const name = ref("");
 const modelId = ref("");
 const rows = ref<EntryRow[]>([]);
-const readyDatasets = ref<DatasetSummary[]>([]);
-// 任务里已经用过、但当前不在 ready 列表里的评估集，编辑时仍要保留为可选项
+const selectableDatasets = ref<DatasetSummary[]>([]);
+// 任务里已经用过、但当前不在可选列表里的评估集，编辑时仍要保留为可选项
 const extraOptions = ref<DatasetOption[]>([]);
 const pickerOpen = ref<"datasets" | "leaderboards" | null>(null);
 const loadError = ref<string | null>(null);
@@ -44,15 +44,16 @@ interface DatasetOption {
   sample_count: number | null;
 }
 
-async function loadReadyDatasets(): Promise<void> {
+// 成绩录入不跑数据，引入失败的评估集也可以选；引入中的状态还会变化，等引入结束后再选
+async function loadSelectableDatasets(): Promise<void> {
   const items: DatasetSummary[] = [];
   let cursor: string | null = null;
   do {
-    const page = await datasetsApi.list({ status: "ready", cursor, limit: 100 });
-    items.push(...page.items);
+    const page = await datasetsApi.list({ cursor, limit: 100 });
+    items.push(...page.items.filter((dataset) => dataset.status !== "importing"));
     cursor = page.has_more ? page.next_cursor : null;
   } while (cursor);
-  readyDatasets.value = items;
+  selectableDatasets.value = items;
 }
 
 async function loadTask(): Promise<void> {
@@ -68,28 +69,28 @@ async function loadTask(): Promise<void> {
     score: entry.score,
     source_url: entry.source_url,
   }));
-  const readyIds = new Set(readyDatasets.value.map((dataset) => dataset.id));
+  const selectableIds = new Set(selectableDatasets.value.map((dataset) => dataset.id));
   extraOptions.value = task.entries
-    .filter((entry) => !readyIds.has(entry.dataset_id))
+    .filter((entry) => !selectableIds.has(entry.dataset_id))
     .map((entry) => ({ id: entry.dataset_id, pretty_name: entry.pretty_name, sample_count: null }));
 }
 
 onMounted(async () => {
   try {
-    await Promise.all([loadReadyDatasets(), loadTask()]);
+    await Promise.all([loadSelectableDatasets(), loadTask()]);
   } catch (exc) {
     loadError.value = exc instanceof ApiError ? `${exc.message}（${exc.code}）` : String(exc);
   }
 });
 
 const datasetOptions = computed<DatasetOption[]>(() => {
-  const readyOptions = readyDatasets.value.map((dataset) => ({
+  const selectableOptions = selectableDatasets.value.map((dataset) => ({
     id: dataset.id,
     pretty_name: dataset.pretty_name,
     sample_count: dataset.sample_count,
   }));
-  const seen = new Set(readyOptions.map((option) => option.id));
-  return [...readyOptions, ...extraOptions.value.filter((option) => !seen.has(option.id))];
+  const seen = new Set(selectableOptions.map((option) => option.id));
+  return [...selectableOptions, ...extraOptions.value.filter((option) => !seen.has(option.id))];
 });
 
 const usedDatasetIds = computed(() => new Set(rows.value.map((row) => row.dataset_id).filter(Boolean)));
@@ -112,9 +113,9 @@ function addDatasets(datasets: DatasetSummary[]): void {
 // 按榜单批量添加：取榜单包含的评估集，与已录入的去重后加入
 function addFromLeaderboards(datasetIds: string[]): void {
   const idSet = new Set(datasetIds);
-  const additions = readyDatasets.value.filter((dataset) => idSet.has(dataset.id) && !usedDatasetIds.value.has(dataset.id));
+  const additions = selectableDatasets.value.filter((dataset) => idSet.has(dataset.id) && !usedDatasetIds.value.has(dataset.id));
   if (additions.length === 0) {
-    formError.value = "所选榜单没有可新增的评估集（都已添加或未引入完成）。";
+    formError.value = "所选榜单没有可新增的评估集（都已添加或正在引入）。";
     pickerOpen.value = null;
     return;
   }
@@ -271,8 +272,9 @@ async function submit(): Promise<void> {
         </div>
         <DatasetPicker
           v-if="pickerOpen === 'datasets'"
-          :datasets="readyDatasets"
+          :datasets="selectableDatasets"
           :selected-ids="usedIds"
+          include-failed
           @add="addDatasets"
           @close="pickerOpen = null"
         />

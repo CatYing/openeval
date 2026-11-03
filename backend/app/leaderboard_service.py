@@ -61,8 +61,9 @@ def get_leaderboard(session: Session, leaderboard_id: uuid.UUID) -> Leaderboard:
     return leaderboard
 
 
-def _ready_datasets(session: Session, dataset_ids: list[uuid.UUID]) -> list[Dataset]:
-    # 按请求顺序去重，评估集必须已经引入完成
+def _selectable_datasets(session: Session, dataset_ids: list[uuid.UUID]) -> list[Dataset]:
+    # 按请求顺序去重；引入中的评估集状态还会变化，等引入结束后再加入，
+    # 引入失败的不需要跑数据，可以靠录入成绩参与榜单
     ordered: list[uuid.UUID] = []
     for dataset_id in dataset_ids:
         if dataset_id not in ordered:
@@ -73,8 +74,8 @@ def _ready_datasets(session: Session, dataset_ids: list[uuid.UUID]) -> list[Data
         dataset = rows.get(dataset_id)
         if dataset is None:
             raise ApiError(404, "dataset_not_found", f"评估集 {dataset_id} 不存在")
-        if dataset.status != "ready":
-            raise ApiError(422, "dataset_not_ready", f"评估集 {dataset.pretty_name} 尚未引入完成，不能加入榜单")
+        if dataset.status == "importing":
+            raise ApiError(422, "dataset_importing", f"评估集 {dataset.pretty_name} 正在引入，引入结束后才能加入榜单")
         datasets.append(dataset)
     return datasets
 
@@ -89,7 +90,7 @@ def _assert_name_available(session: Session, name: str, exclude_id: uuid.UUID | 
 
 def create_leaderboard(session: Session, payload: LeaderboardWriteRequest) -> Leaderboard:
     _assert_name_available(session, payload.name, None)
-    datasets = _ready_datasets(session, payload.dataset_ids)
+    datasets = _selectable_datasets(session, payload.dataset_ids)
     leaderboard = Leaderboard(
         name=payload.name, normalized_name=normalize_name(payload.name), description=payload.description
     )
@@ -104,7 +105,7 @@ def create_leaderboard(session: Session, payload: LeaderboardWriteRequest) -> Le
 def update_leaderboard(session: Session, leaderboard_id: uuid.UUID, payload: LeaderboardWriteRequest) -> Leaderboard:
     leaderboard = get_leaderboard(session, leaderboard_id)
     _assert_name_available(session, payload.name, leaderboard.id)
-    datasets = _ready_datasets(session, payload.dataset_ids)
+    datasets = _selectable_datasets(session, payload.dataset_ids)
     leaderboard.name = payload.name
     leaderboard.normalized_name = normalize_name(payload.name)
     leaderboard.description = payload.description

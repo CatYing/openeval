@@ -3,10 +3,12 @@ import { computed, toRef } from "vue";
 import type { DatasetSummary } from "../api/types";
 import { useDatasetFilters } from "../composables/useDatasetFilters";
 import DatasetFilterBar from "./DatasetFilterBar.vue";
+import StatusBadge from "./StatusBadge.vue";
 import TagList from "./TagList.vue";
-import { formatNumber, metricNames, subjectLabel } from "../labels";
+import { DATASET_STATUS_LABELS, formatNumber, metricNames, subjectLabel } from "../labels";
 
-const props = defineProps<{ datasets: DatasetSummary[]; modelValue: string[] }>();
+// includeFailed：榜单不需要跑数据，引入失败的评估集也可以选
+const props = defineProps<{ datasets: DatasetSummary[]; modelValue: string[]; includeFailed?: boolean }>();
 const emit = defineEmits<{ "update:modelValue": [value: string[]] }>();
 
 const {
@@ -67,7 +69,7 @@ function metricLabel(dataset: DatasetSummary): string {
           选择评估集
           <span class="result-count">{{ filtered.length }} 个结果</span>
         </h2>
-        <p>只显示已经引入完成的评估集，勾选后加入左侧列表。</p>
+        <p>{{ includeFailed ? "显示已引入与引入失败的评估集，引入中的不显示，勾选后加入左侧列表。" : "只显示已经引入完成的评估集，勾选后加入左侧列表。" }}</p>
         <DatasetFilterBar
           v-model:query="query"
           v-model:subject="subject"
@@ -90,6 +92,11 @@ function metricLabel(dataset: DatasetSummary): string {
               <strong>{{ dataset.pretty_name }}</strong>
               <span v-if="dataset.category" class="subject-badge">{{ subjectLabel(dataset.category) }}</span>
               <span v-if="dataset.primary" class="capability-badge">{{ dataset.primary }}</span>
+              <StatusBadge
+                v-if="includeFailed && dataset.status === 'failed'"
+                :label="DATASET_STATUS_LABELS.failed.label"
+                :tone="DATASET_STATUS_LABELS.failed.tone"
+              />
             </span>
             <span class="table-subtitle">
               {{ dataset.benchmark_name }} · {{ formatNumber(dataset.sample_count) }} 样本 · {{ metricLabel(dataset) }}

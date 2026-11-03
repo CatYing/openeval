@@ -35,16 +35,22 @@ set_env_value() {
   fi
 }
 
-# kind 的 context 名为 kind-<集群名>，控制平面容器名为 <集群名>-control-plane
-# 网关地址挂在容器的具体网络下（容器可能接入多个网络），取第一个网络
-KIND_CLUSTER_NAME="${KUBERNETES_CONTEXT#kind-}"
-NODE_CONTAINER="${KIND_CLUSTER_NAME}-control-plane"
-GATEWAY_IP="$(docker inspect "${NODE_CONTAINER}" --format '{{range .NetworkSettings.Networks}}{{.Gateway}} {{end}}' 2>/dev/null | awk '{print $1}')"
-if [[ -z "${GATEWAY_IP}" ]]; then
-  echo "无法从容器 ${NODE_CONTAINER} 读取宿主机网关地址，跳过 RUNNER_HOST_ALIAS_IP" >&2
-  exit 1
+if [[ "${HOST_PLATFORM:-linux}" == "linux" ]]; then
+  # kind 的 context 名为 kind-<集群名>，控制平面容器名为 <集群名>-control-plane
+  # 网关地址挂在容器的具体网络下（容器可能接入多个网络），取第一个网络
+  KIND_CLUSTER_NAME="${KUBERNETES_CONTEXT#kind-}"
+  NODE_CONTAINER="${KIND_CLUSTER_NAME}-control-plane"
+  GATEWAY_IP="$(docker inspect "${NODE_CONTAINER}" --format '{{range .NetworkSettings.Networks}}{{.Gateway}} {{end}}' 2>/dev/null | awk '{print $1}')"
+  if [[ -z "${GATEWAY_IP}" ]]; then
+    echo "无法从容器 ${NODE_CONTAINER} 读取宿主机网关地址" >&2
+    exit 1
+  fi
+  set_env_value "RUNNER_HOST_ALIAS_IP" "${GATEWAY_IP}"
+  echo "宿主机网关地址 ${GATEWAY_IP} 已写入 ${ENV_FILE} 的 RUNNER_HOST_ALIAS_IP"
+  echo "Job 里的 host.docker.internal 会解析到该地址，后端与对象存储需要监听 0.0.0.0"
+else
+  # Windows 的 Docker Desktop 自带 host.docker.internal 解析，清空残留的网关地址
+  set_env_value "RUNNER_HOST_ALIAS_IP" ""
+  echo "平台为 ${HOST_PLATFORM}，host.docker.internal 由 Docker Desktop 解析，RUNNER_HOST_ALIAS_IP 已清空"
 fi
-set_env_value "RUNNER_HOST_ALIAS_IP" "${GATEWAY_IP}"
-echo "宿主机网关地址 ${GATEWAY_IP} 已写入 ${ENV_FILE} 的 RUNNER_HOST_ALIAS_IP"
-echo "Job 里的 host.docker.internal 会解析到该地址，后端与对象存储需要监听 0.0.0.0"
 echo "修改 .env 后需要重启后端才能生效"

@@ -12,6 +12,7 @@ def test_score_task_crud_and_validation(client: TestClient, session: Session) ->
     aime = make_ready_dataset(session, "aime26")
     ifeval = make_ready_dataset(session, "ifeval", sample_count=541)
     importing = make_dataset(session, "hmmt26")
+    failed = make_dataset(session, "math_500", status="failed")
 
     created = client.post(
         "/api/v1/score-tasks",
@@ -54,7 +55,17 @@ def test_score_task_crud_and_validation(client: TestClient, session: Session) ->
         },
     )
     assert not_ready.status_code == 422
-    assert not_ready.json()["error"]["code"] == "dataset_not_ready"
+    assert not_ready.json()["error"]["code"] == "dataset_importing"
+    # 引入失败的评估集不需要跑数据，可以录入成绩
+    with_failed = client.post(
+        "/api/v1/score-tasks",
+        json={
+            "name": "含引入失败",
+            "model_id": "m",
+            "entries": [{"dataset_id": str(failed.id), "score": 60, "source_url": "https://x.example"}],
+        },
+    )
+    assert with_failed.status_code == 201, with_failed.text
     duplicate = client.post(
         "/api/v1/score-tasks",
         json={
@@ -113,8 +124,12 @@ def test_score_task_crud_and_validation(client: TestClient, session: Session) ->
         },
     ).json()
     listed = client.get("/api/v1/score-tasks").json()
-    assert listed["total_items"] == 2
-    assert {item["id"] for item in listed["items"]} == {body["id"], other["id"]}
+    assert listed["total_items"] == 3
+    assert {item["id"] for item in listed["items"]} == {
+        body["id"],
+        other["id"],
+        with_failed.json()["id"],
+    }
     assert [item["id"] for item in client.get("/api/v1/score-tasks", params={"query": "qwen"}).json()["items"]] == [
         body["id"]
     ]

@@ -50,7 +50,8 @@ def task_item(task: ScoreTask) -> ScoreTaskItem:
 
 
 def _load_datasets(session: Session, items: list[ScoreEntryInput]) -> None:
-    # 校验请求里的成绩条目：任务内评估集不重复，评估集存在且已引入完成
+    # 校验请求里的成绩条目：任务内评估集不重复，评估集存在且不在引入中；
+    # 引入失败的不需要跑数据，可以录入成绩
     seen: set[uuid.UUID] = set()
     for item in items:
         if item.dataset_id in seen:
@@ -60,9 +61,9 @@ def _load_datasets(session: Session, items: list[ScoreEntryInput]) -> None:
     missing = [str(dataset_id) for dataset_id in seen if dataset_id not in rows]
     if missing:
         raise ApiError(404, "dataset_not_found", "评估集不存在", {"dataset_ids": missing})
-    not_ready = [row.pretty_name for row in rows.values() if row.status != "ready"]
-    if not_ready:
-        raise ApiError(422, "dataset_not_ready", "评估集尚未成功引入", {"datasets": not_ready})
+    importing = [row.pretty_name for row in rows.values() if row.status == "importing"]
+    if importing:
+        raise ApiError(422, "dataset_importing", "评估集正在引入，引入结束后才能录入成绩", {"datasets": importing})
 
 
 def _refresh_average(task: ScoreTask) -> None:

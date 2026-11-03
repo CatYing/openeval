@@ -18,13 +18,19 @@ def test_evaluation_job_deadline_follows_settings(settings: Settings) -> None:
 
 
 def test_job_host_alias_follows_settings(settings: Settings) -> None:
-    # 未配置宿主机网关地址时不加 hostAliases，Pod 直接使用 Docker 自带的 host.docker.internal
-    job = JobManager(settings.model_copy(update={"runner_host_alias_ip": ""})).build_import_job(
-        uuid.uuid4(), "dataset-import-spec", "token"
-    )
+    # Windows 下由 Docker Desktop 解析 host.docker.internal，即使留着网关地址也不加 hostAliases
+    windows = JobManager(settings.model_copy(update={"host_platform": "windows", "runner_host_alias_ip": "172.18.0.1"}))
+    job = windows.build_import_job(uuid.uuid4(), "dataset-import-spec", "token")
     assert job.spec.template.spec.host_aliases is None
 
-    configured = JobManager(settings.model_copy(update={"runner_host_alias_ip": "172.18.0.1"}))
+    # Linux 下未配置网关地址时不加 hostAliases
+    linux_empty = JobManager(settings.model_copy(update={"host_platform": "linux", "runner_host_alias_ip": ""}))
+    job = linux_empty.build_import_job(uuid.uuid4(), "dataset-import-spec", "token")
+    assert job.spec.template.spec.host_aliases is None
+
+    configured = JobManager(
+        settings.model_copy(update={"host_platform": "linux", "runner_host_alias_ip": "172.18.0.1"})
+    )
     job = configured.build_import_job(uuid.uuid4(), "dataset-import-spec", "token")
     aliases = job.spec.template.spec.host_aliases
     assert len(aliases) == 1

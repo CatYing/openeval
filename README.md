@@ -39,7 +39,7 @@
 - `GET/POST /api/v1/score-tasks`、`GET/PUT/DELETE /api/v1/score-tasks/{id}`：任务名称与模型 ID 创建后模型 ID 锁定；编辑提交完整的成绩列表，按评估集比对，只有得分或信息来源变化的条目会刷新 `updated_at`，未变化的条目保持原时间。
 - 同一模型 + 同一评估集允许跨任务存在多条录入成绩（来源与参数可能不同）；任务内每个评估集只能有一条。
 - 录入与修改的成绩立即作为有效结果参与榜单，比较时间用条目的 `updated_at`；删除任务会级联删除全部成绩，榜单相应回退。
-- 评估集必须已引入完成；有录入成绩的评估集不能删除。
+- 评估集不能处于引入中；引入失败的评估集不需要跑数据，可以录入成绩。有录入成绩的评估集不能删除。
 
 ## 评估集管理
 
@@ -59,7 +59,7 @@
 
 ## 榜单
 
-榜单由一个或多个已经引入完成的评估集组成，评估集与榜单是多对多关系。页面有全部榜单（卡片列表，支持搜索与按最近活跃、模型数量、评估集数量、名称排序）、创建榜单、榜单详情（排名表）与编辑榜单。
+榜单由一个或多个评估集组成，评估集与榜单是多对多关系；评估集处于引入中时不能加入，引入失败的可以加入（榜单只读取录入成绩时不需要数据）。页面有全部榜单（卡片列表，支持搜索与按最近活跃、模型数量、评估集数量、名称排序）、创建榜单、榜单详情（排名表）与编辑榜单。
 
 - `GET/POST /api/v1/leaderboards`、`GET/PUT/DELETE /api/v1/leaderboards/{id}`：名称全站唯一（忽略大小写与首尾空白），保存时提交完整的评估集列表，删除后记录消失。
 - `GET /api/v1/leaderboards/{id}/rankings`：打开页面时按数据库中的成功子任务与录入成绩实时计算，不保存快照。每个模型（以 `model_id` 合并）在每个评估集取自动评估成功子任务（`completed_at`）与录入成绩（`updated_at`）中时间最新的一条，时间相同时保留自动评估结果；全部评估集都有结果的模型进入正式排名，平均分为等权平均，同分并列名次（1、2、2、4）；缺少结果的模型列在正式排名之后，按已有结果数与已有平均分倒序。自动评估得分链接到来源评估任务，录入得分带「录入」标记并链接到信息来源 URL。
@@ -67,11 +67,20 @@
 
 ## 本地配置
 
-在 Linux 上从零搭建按以下顺序执行，命令都在仓库根目录运行。
+`.env` 的 `HOST_PLATFORM` 决定运行平台，取值 `windows` 或 `linux`。Makefile 按它选择虚拟环境路径与命令形式，后端按它决定是否给 Job 添加 `host.docker.internal` 的 hostAliases。切换平台只改这一项，然后重新执行 `make k8s-setup` 并重启后端。值写错时 make 直接报错。
+
+| 项目 | Windows | Linux |
+|---|---|---|
+| 虚拟环境位置 | `.venv/Scripts/` | `.venv/bin/` |
+| `host.docker.internal` | Docker Desktop 自带解析 | `make k8s-setup` 写入网关地址，后端给 Job 加 hostAliases |
+| 对象存储监听 | `127.0.0.1` 即可 | 必须 `0.0.0.0`，Pod 通过宿主机网关访问 |
+| 环境检查脚本 | `scripts/check_env.ps1` | `scripts/check_env.sh` |
+
+以下步骤在两种平台通用，命令都在仓库根目录执行。
 
 ### 1. 系统依赖
 
-需要 Python 3.11、Node.js 18 及以上、git、Docker、kind、kubectl。执行 `make env-check` 检查，缺失项会给出对应发行版的安装命令。Python 3.11 不在 PATH 的 `python3.11` 位置时，用 `make PYTHON=/path/to/python3.11 backend-venv` 指定解释器。
+需要 Python 3.11、Node.js 18 及以上、git、Docker、kind、kubectl。执行 `make env-check` 检查，缺失项会给出对应平台的安装命令。Python 3.11 不在默认位置时，用 `make PYTHON=/path/to/python3.11 backend-venv` 指定解释器。
 
 ### 2. 配置文件
 
@@ -79,13 +88,13 @@
 cp .env.example .env
 ```
 
-按本机服务地址修改 `DATABASE_URL`、`S3_ENDPOINT_URL`、`S3_ACCESS_KEY_ID`、`S3_SECRET_ACCESS_KEY`、`S3_BUCKET`。`KUBERNETES_CONTEXT` 要与 kind 集群名对应，格式为 `kind-<集群名>`，默认集群名 `kind-evaluation-workbench` 对应 `kind-kind-evaluation-workbench`。
+Windows 下用 `Copy-Item .env.example .env`，并把 `HOST_PLATFORM` 改成 `windows`。按本机服务地址修改 `DATABASE_URL`、`S3_ENDPOINT_URL`、`S3_ACCESS_KEY_ID`、`S3_SECRET_ACCESS_KEY`、`S3_BUCKET`。`KUBERNETES_CONTEXT` 要与 kind 集群名对应，格式为 `kind-<集群名>`，默认集群名 `kind-evaluation-workbench` 对应 `kind-kind-evaluation-workbench`。
 
 ### 3. 数据库与对象存储
 
 需要已经运行的 PostgreSQL（默认 `127.0.0.1:54329`，数据库 `workbench_claude`）与 S3 兼容对象存储（默认 MinIO `127.0.0.1:19000`，bucket `workbench-claude`）。
 
-MinIO 必须监听 `0.0.0.0`（例如 `minio server --address :19000`），kind 里的 Job 通过宿主机网关地址访问它；只监听 `127.0.0.1` 时 Pod 无法连接。
+Linux 上 MinIO 必须监听 `0.0.0.0`（例如 `minio server --address :19000`），kind 里的 Job 通过宿主机网关地址访问它；只监听 `127.0.0.1` 时 Pod 无法连接。Windows 下 Docker Desktop 会把 `host.docker.internal` 转发到宿主机回环地址，MinIO 监听 `127.0.0.1` 即可。
 
 ### 4. 安装依赖
 
@@ -95,7 +104,7 @@ make evalscripts-venv
 make frontend-install
 ```
 
-`make evalscripts-venv` 会安装 evalscope 的全部 extras 与三个 git 依赖，其中 Polygon3 需要编译工具链，Debian/Ubuntu 上先安装 `build-essential`，RHEL 系安装 `gcc gcc-c++ make`。git 依赖经 `GITHUB_PROXY` 加速，网络可达时用 `make GITHUB_PROXY= evalscripts-venv` 直连。
+`make evalscripts-venv` 会安装 evalscope 的全部 extras 与三个 git 依赖。Linux 版的 extras 包含 `ocr_bench`，Polygon3 需要编译工具链，Debian/Ubuntu 上先安装 `build-essential`，RHEL 系安装 `gcc gcc-c++ make`；Windows 上 Polygon3 没有可用的 wheel，本机 venv 不装该 extra。git 依赖经 `GITHUB_PROXY` 加速，网络可达时用 `make GITHUB_PROXY= evalscripts-venv` 直连。
 
 ### 5. 初始化数据库与对象存储
 
@@ -112,9 +121,9 @@ make runner-image
 make k8s-setup
 ```
 
-`make k8s-setup` 创建命名空间与对象存储 Secret，并从 kind 控制平面容器读取宿主机网关地址写入 `.env` 的 `RUNNER_HOST_ALIAS_IP`。后端创建 Job 时把这个地址作为 `host.docker.internal` 的 hostAliases，Pod 内的回调与对象存储地址都按 `host.docker.internal` 访问宿主机。修改 `.env` 后需要重启后端。
+`make k8s-setup` 创建命名空间与对象存储 Secret。Linux 下它从 kind 控制平面容器读取宿主机网关地址写入 `.env` 的 `RUNNER_HOST_ALIAS_IP`，后端创建 Job 时把这个地址作为 `host.docker.internal` 的 hostAliases；Windows 下只用 kubectl 完成这两步，`RUNNER_HOST_ALIAS_IP` 保持为空，由 Docker Desktop 解析。修改 `.env` 后需要重启后端。
 
-如果 Job 报连接被拒绝而宿主机上服务正常，检查宿主机防火墙是否允许来自 kind 网段（默认 `172.18.0.0/16`）访问 8010 与 19000 端口。
+Linux 上如果 Job 报连接被拒绝而宿主机上服务正常，检查宿主机防火墙是否允许来自 kind 网段（默认 `172.18.0.0/16`）访问 8010 与 19000 端口。
 
 ### 7. 启动
 
@@ -127,16 +136,16 @@ make frontend-run
 
 ## 命令
 
-运行 `make help` 查看全部命令。
+运行 `make help` 查看全部命令，它会显示当前生效的平台。
 
-- `make env-check`：检查系统依赖，缺失项给出对应发行版的安装命令。
+- `make env-check`：检查系统依赖，缺失项给出对应平台的安装命令。
 - `make backend-venv`、`make evalscripts-venv`、`make frontend-install`：安装依赖。
 - `make local-setup`：创建 `.env` 中的数据库与 bucket。
 - `make backend-migrate`：执行数据库迁移。
 - `make backend-run`：启动后端（`http://127.0.0.1:8010`）。
 - `make frontend-run`：启动前端开发服务器（`http://127.0.0.1:5183`，`/api` 代理到后端）。
 - `make runner-image`：构建 runner 镜像并加载到 kind。
-- `make k8s-setup`：创建命名空间与对象存储 Secret，并探测宿主机网关地址写入 `.env`。
+- `make k8s-setup`：创建命名空间与对象存储 Secret，Linux 下写入宿主机网关地址到 `.env`。
 - `make backend-check`、`make evalscripts-check`、`make frontend-check`、`make check`：代码检查与测试。后端测试使用真实的 PostgreSQL 与 MinIO，名称为 `.env` 中的数据库名加 `_test`、bucket 名加 `-test`。
 - `make catalog-export`：重新导出评估集目录 JSON。
 - `make sandbox-server`：在本机启动 ms-enclave 沙箱服务。

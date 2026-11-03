@@ -19,12 +19,13 @@ const loadError = ref<string | null>(null);
 const formError = ref<string | null>(null);
 const submitting = ref(false);
 
-async function loadReadyDatasets(): Promise<void> {
+// 榜单不需要跑数据，引入失败的评估集也可以加入；引入中的状态还会变化，等引入结束后再加入
+async function loadSelectableDatasets(): Promise<void> {
   const items: DatasetSummary[] = [];
   let cursor: string | null = null;
   do {
-    const page = await datasetsApi.list({ status: "ready", cursor, limit: 100 });
-    items.push(...page.items);
+    const page = await datasetsApi.list({ cursor, limit: 100 });
+    items.push(...page.items.filter((dataset) => dataset.status !== "importing"));
     cursor = page.has_more ? page.next_cursor : null;
   } while (cursor);
   datasets.value = items;
@@ -42,7 +43,7 @@ async function loadLeaderboard(): Promise<void> {
 
 onMounted(async () => {
   try {
-    await Promise.all([loadReadyDatasets(), loadLeaderboard()]);
+    await Promise.all([loadSelectableDatasets(), loadLeaderboard()]);
   } catch (exc) {
     loadError.value = exc instanceof ApiError ? `${exc.message}（${exc.code}）` : String(exc);
   }
@@ -105,7 +106,7 @@ async function submit(): Promise<void> {
       </div>
     </div>
 
-    <LeaderboardDatasetSelector v-model="selectedIds" :datasets="datasets" />
+    <LeaderboardDatasetSelector v-model="selectedIds" :datasets="datasets" include-failed />
 
     <div class="card" style="margin-top: 18px">
       <p v-if="formError" class="notice warning" role="alert" style="margin: 18px 20px 0">{{ formError }}</p>

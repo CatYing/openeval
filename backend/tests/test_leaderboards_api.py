@@ -73,7 +73,7 @@ def test_leaderboard_crud_and_validation(client: TestClient, session: Session) -
         "/api/v1/leaderboards", json={"name": "未就绪", "description": "x", "dataset_ids": [str(importing.id)]}
     )
     assert not_ready.status_code == 422
-    assert not_ready.json()["error"]["code"] == "dataset_not_ready"
+    assert not_ready.json()["error"]["code"] == "dataset_importing"
     missing = client.post(
         "/api/v1/leaderboards", json={"name": "缺失", "description": "x", "dataset_ids": [str(uuid.uuid4())]}
     )
@@ -136,6 +136,11 @@ def test_leaderboard_crud_and_validation(client: TestClient, session: Session) -
     assert client.get(f"/api/v1/datasets/{aime.id}").status_code == 200
     assert client.get("/api/v1/leaderboards").json()["total_items"] == 1
     assert client.get(f"/api/v1/leaderboards/{code_board['id']}/rankings").json()["items"] == []
+
+    # 引入失败的评估集不需要跑数据，可以加入榜单
+    failed = make_dataset(session, "gpqa_diamond", status="failed")
+    with_failed = _create(client, "含引入失败", [failed.id])
+    assert [item["benchmark_name"] for item in with_failed["datasets"]] == ["gpqa_diamond"]
 
 
 def test_rankings_follow_latest_success_ties_and_partial_models(client: TestClient, session: Session) -> None:
